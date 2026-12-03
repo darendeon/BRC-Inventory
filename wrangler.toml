@@ -1,0 +1,12 @@
+name = "brc-inventory"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "./public"
+
+# Cloudflare D1 Free Tier Binding
+# After running: wrangler d1 create brc-inventory-db
+# paste your generated database_id below (and in Cloudflare Pages > Settings > Functions > D1 database bindings)
+[[d1_databases]]
+binding = "DB"
+database_name = "brc-inventory-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"

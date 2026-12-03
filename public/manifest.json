@@ -1,0 +1,16 @@
+{
+  "name": "BRC Inventory",
+  "short_name": "BRC Inventory",
+  "description": "Bangalore Reliable Caterers Inventory, Orders, Vendors & PDF Ledger",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0F201A",
+  "icons": [
+    {
+      "src": "brc_logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
