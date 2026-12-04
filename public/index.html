@@ -1,0 +1,3157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0F201A">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="brc_logo.svg">
+  <title>BRC Inventory</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Borderless Windows Desktop Titlebar (Shown only inside BRC-Inventory.exe) -->
+  <div class="brc-desktop-titlebar" id="brcDesktopTitlebar">
+    <div class="brc-win-drag-area" id="brcWinDragArea">
+      <span class="brc-win-badge">BRC</span>
+      <span class="brc-win-title">BRC Inventory</span>
+    </div>
+    <div class="brc-win-controls">
+      <button type="button" class="brc-win-btn" id="brcWinMinBtn" title="Minimize" aria-label="Minimize window">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5">
+          <line x1="2" y1="6" x2="10" y2="6"/>
+        </svg>
+      </button>
+      <button type="button" class="brc-win-btn" id="brcWinMaxBtn" title="Maximize" aria-label="Maximize window">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4">
+          <rect x="2" y="2" width="8" height="8" rx="1"/>
+        </svg>
+      </button>
+      <button type="button" class="brc-win-btn brc-win-close-btn" id="brcWinCloseBtn" title="Close" aria-label="Close application">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/>
+          <line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="auth-screen-overlay" id="authScreenOverlay" style="display:none;">
+    <div class="auth-card">
+      <div class="auth-brand-row">
+        <div class="wo-logo-box auth-logo-box">BRC</div>
+        <div>
+          <h1 id="authHeadingTitle">Sign in to BRC Inventory</h1>
+          <p id="authHeadingSub">Your orders, vendors &amp; inventory stay private to your account</p>
+        </div>
+      </div>
+
+      <div class="auth-mode-switch" role="tablist">
+        <button type="button" class="auth-mode-btn active" id="authTabLogin">Sign In</button>
+        <button type="button" class="auth-mode-btn" id="authTabRegister">Sign Up</button>
+      </div>
+
+      <form id="authForm" class="auth-form" autocomplete="on">
+        <div class="auth-field-group" id="authNameGroup" style="display:none;">
+          <label for="authNameInput">Full Name</label>
+          <input type="text" id="authNameInput" placeholder="e.g. Gladson Menezes" autocomplete="name">
+        </div>
+        <div class="auth-field-group">
+          <label for="authEmailInput">Email Address</label>
+          <input type="email" id="authEmailInput" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="auth-field-group">
+          <label for="authPasswordInput">Password</label>
+          <div class="auth-pw-wrap">
+            <input type="password" id="authPasswordInput" placeholder="Enter password (min 6 chars)" autocomplete="current-password" required>
+            <button type="button" class="auth-pw-toggle" id="authTogglePwBtn" title="Show/Hide Password" aria-label="Show/Hide Password">Show</button>
+          </div>
+        </div>
+        <div class="auth-field-group" id="authConfirmPwGroup" style="display:none;">
+          <label for="authConfirmPasswordInput">Confirm Password</label>
+          <input type="password" id="authConfirmPasswordInput" placeholder="Re-enter your password" autocomplete="new-password">
+        </div>
+
+        <div class="auth-error-box" id="authErrorBox" style="display:none;"></div>
+
+        <button type="submit" class="btn-primary auth-submit-btn" id="authSubmitBtn">Sign In</button>
+      </form>
+
+      <div class="auth-switch-hint" id="authSwitchHintRow">
+        <span id="authSwitchHintText">New to BRC Inventory?</span>
+        <button type="button" class="auth-switch-link" id="authSwitchHintBtn">Sign Up</button>
+      </div>
+
+      <p class="auth-privacy-note" id="authFooterHint">Cloudflare D1 encrypted per-user workspace isolation</p>
+    </div>
+  </div>
+
+  <!-- Lock Screen Overlay (PIN / Biometric) -->
+  <div class="lock-screen hidden" id="lockScreen">
+    <div class="lock-card">
+      <div class="wo-logo-box" style="width:54px; height:54px; margin-bottom:12px; font-size:13px; border-radius:8px;">
+        BRC
+      </div>
+      <h1>BRC Inventory</h1>
+
+      <!-- 1. Biometric View (Active when Biometric is enabled: does NOT show passkey input in the back) -->
+      <div id="lockBioView" style="display:flex; flex-direction:column; align-items:center; width:100%; margin-top:8px;">
+        <p style="font-size:13px; color:var(--muted); margin:0 0 24px; text-align:center;">
+          Touch fingerprint sensor or use Face ID to unlock
+        </p>
+
+        <!-- Big Fingerprint Touch Target -->
+        <button id="lockBioTouchTarget" type="button" style="width:84px; height:84px; border-radius:50%; background:rgba(16,185,129,0.12); border:2px solid rgba(16,185,129,0.3); color:#10b981; display:grid; place-items:center; cursor:pointer; margin-bottom:28px; transition:transform .15s ease;">
+          <svg style="width:44px; height:44px;" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24">
+            <path d="M12 2a10 10 0 0 0-6.88 2.77"/><path d="M8.56 5.5A7 7 0 0 1 19 11v3"/><path d="M5 11a7 7 0 0 1 2-4.9"/><path d="M12 6a5 5 0 0 1 5 5v5a7 7 0 0 1-7 7"/><path d="M9 11a3 3 0 0 1 6 0v5a5 5 0 0 1-5 5"/><path d="M12 11a1 1 0 0 1 1 1v5a3 3 0 0 1-3 3"/>
+          </svg>
+        </button>
+
+        <button class="cf-trigger-btn light-version" id="showPinFromBioBtn" style="width:100%; max-width:240px; padding:12px 18px; font-size:13px; font-weight:700; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:8px;" type="button">
+          <svg style="width:16px; height:16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="8" cy="8" r="1.5"/><circle cx="16" cy="8" r="1.5"/><circle cx="8" cy="16" r="1.5"/><circle cx="16" cy="16" r="1.5"/></svg>
+          Use 4-digit Passcode
+        </button>
+      </div>
+
+      <!-- 2. PIN Keypad View (Strictly hidden unless user clicks 'Use 4-digit Passcode') -->
+      <div id="lockPinView" style="display:none; width:100%; flex-direction:column; align-items:center;">
+        <p id="lockMessage" style="font-size:13px; color:var(--muted); margin:0 0 16px; text-align:center;">Enter 4-digit PIN to unlock your inventory ledger.</p>
+        <div class="pin-display-row" id="pinDisplayRow">
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+        </div>
+        <div class="pin-keypad-grid">
+          <button class="pin-key-btn" data-pin="1" type="button">1</button>
+          <button class="pin-key-btn" data-pin="2" type="button">2</button>
+          <button class="pin-key-btn" data-pin="3" type="button">3</button>
+          <button class="pin-key-btn" data-pin="4" type="button">4</button>
+          <button class="pin-key-btn" data-pin="5" type="button">5</button>
+          <button class="pin-key-btn" data-pin="6" type="button">6</button>
+          <button class="pin-key-btn" data-pin="7" type="button">7</button>
+          <button class="pin-key-btn" data-pin="8" type="button">8</button>
+          <button class="pin-key-btn" data-pin="9" type="button">9</button>
+          <button class="pin-key-btn secondary" id="pinClearBtn" type="button">Clear</button>
+          <button class="pin-key-btn" data-pin="0" type="button">0</button>
+          <button class="pin-key-btn secondary" id="pinDelBtn" type="button">⌫</button>
+        </div>
+        <button class="cf-trigger-btn light-version" id="unlockBioBtn" style="display:none; margin-top:16px; padding:8px 16px; font-size:12px; font-weight:700; border-radius:6px;" type="button">
+          Use Fingerprint / Face ID
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Backdrop for Popups -->
+  <div class="modal-backdrop" id="modalBackdrop" style="display:none;" onclick="closeAllModals()"></div>
+
+  <!-- Global Backdrop for locking UI when any Dropdown is open -->
+  <div id="globalDropdownBackdrop" class="global-dropdown-backdrop" style="display:none;"></div>
+
+  <!-- App Shell Container -->
+  <div class="app-shell">
+
+    <!-- TAB 1: ORDERS PANEL (Exact Match to Top_Header) -->
+    <section class="panel" id="ordersPanel">
+      <!-- Dark Hero Banner with Header.svg and BRC Brand Logo -->
+      <div class="debts-top-hero">
+
+        <div class="debts-hero-row">
+          <div>
+            <span class="debts-hero-date" id="heroCurrentDate">Saturday, 21 November</span>
+            <h1 class="debts-hero-greeting" id="heroGreetingName">Hi, Gladson</h1>
+          </div>
+        </div>
+      </div>
+
+      <!-- Master Card Overlapping Hero Bottom -->
+      <div class="debts-master-card">
+        <div class="dmc-master-grid">
+          <div class="dmc-summary-left">
+            <div class="dmc-top-row">
+              <span class="dmc-net-label">TOTAL ORDERS RECEIVED</span>
+            </div>
+
+            <div class="dmc-net-amount" id="ordersMasterTotalCount">8</div>
+            <div class="dmc-net-sub" id="ordersMasterNetSub">There are 2 new orders this week</div>
+          </div>
+
+          <div class="dmc-split-bar-wrap">
+            <div class="dmc-split-bar">
+              <div class="dmc-bar-green" id="ordersBarGreen" style="width: 70%;" title="Delivered till now"></div>
+              <div class="dmc-bar-red" id="ordersBarRed" style="width: 30%;" title="New orders"></div>
+            </div>
+          </div>
+
+          <div class="dmc-dual-stats-grid">
+          <div class="dmc-stat-box">
+            <div class="dmc-stat-icon-sq dmc-stat-icon-green">
+              <!-- Solar Outline: Bag 2 -->
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 8.5C4 7.67157 4.67157 7 5.5 7H18.5C19.3284 7 20 7.67157 20 8.5V17.5C20 19.433 18.433 21 16.5 21H7.5C5.567 21 4 19.433 4 17.5V8.5Z"/>
+                <path d="M9 7V6C9 4.34315 10.3431 3 12 3C13.6569 3 15 4.34315 15 6V7"/>
+                <path d="M9 11V12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12V11"/>
+              </svg>
+            </div>
+            <div class="dmc-stat-info">
+              <span class="dmc-stat-title">New Orders</span>
+              <div class="dmc-stat-value" id="ordersMasterNewCount">5</div>
+            </div>
+          </div>
+          <div class="dmc-stat-box">
+            <div class="dmc-stat-icon-sq dmc-stat-icon-peach">
+              <!-- Solar Outline: Calendar Date -->
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="6" width="18" height="15" rx="3" stroke-width="1.8"/>
+                <path d="M3 10H21" stroke-width="1.8"/>
+                <path d="M8 3V7" stroke-width="1.8"/>
+                <path d="M16 3V7" stroke-width="1.8"/>
+                <circle cx="8" cy="14" r="1" fill="currentColor"/>
+                <circle cx="12" cy="14" r="1" fill="currentColor"/>
+                <circle cx="16" cy="14" r="1" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="dmc-stat-info">
+              <span class="dmc-stat-title">This Month</span>
+              <div class="dmc-stat-value" id="ordersMasterMonthCount">3</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <!-- Section Header: Your Orders + Export PDF (Matches Image: Export PDF on Your Orders Row) -->
+      <div class="your-orders-header">
+        <div>
+          <h2 class="your-orders-title">Your Orders</h2>
+          <p class="your-orders-sub">Track your orders here</p>
+        </div>
+        <button class="export-pdf-pill-btn" id="exportOrdersPdfBtn" type="button">
+          <!-- Solar Outline: File Text -->
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;">
+            <path d="M3 10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H13C16.7712 2 18.6569 2 19.8284 3.17157C21 4.34315 21 6.22876 21 10V14C21 17.7712 21 19.6569 19.8284 20.8284C18.6569 22 16.7712 22 13 22H11C7.22876 22 5.34315 22 4.17157 20.8284C3 19.6569 3 17.7712 3 14V10Z"/>
+            <path d="M8 8H16"/>
+            <path d="M8 12H16"/>
+            <path d="M8 16H12"/>
+          </svg>
+          Export PDF
+        </button>
+      </div>
+
+      <div class="tab-controls-bar">
+      <!-- Search Bar -->
+      <div class="search-bar-row">
+        <div class="pill-search-box">
+          <span class="search-icon">
+            <!-- Solar Outline: Magnifer -->
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+              <circle cx="11.5" cy="11.5" r="8"/>
+              <path d="M20 20L17.5 17.5"/>
+            </svg>
+          </span>
+          <input aria-label="Search Orders" id="ordersSearchInput" class="tab-search-input" placeholder="Search person, lender, notes...">
+        </div>
+      </div>
+
+      <!-- Filter Row Container: All filters in 1 row + clear X always available -->
+      <div class="filter-row-container">
+        <div class="filter-dropdown-pills-row">
+          <div class="filter-pill-wrap">
+            <button class="filter-drop-pill" id="ordersPeriodFilterBtn" type="button" title="Filter by Period">
+              <span id="ordersPeriodLabel">All Orders</span>
+              <span class="pill-arrow-round">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9L12 15L18 9"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+
+          <div class="filter-pill-wrap">
+            <button class="filter-drop-pill" id="filterOrdersMealBtn" type="button">
+              <span id="filterMealLabel">All Sessions</span>
+              <span class="pill-arrow-round">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9L12 15L18 9"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+
+          <div class="filter-pill-wrap">
+            <button class="filter-drop-pill" id="filterOrdersStatusBtn" type="button">
+              <span id="filterStatusLabel">All Statuses</span>
+              <span class="pill-arrow-round">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9L12 15L18 9"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+
+          <div class="filter-pill-wrap">
+            <button class="filter-drop-pill" id="filterOrdersTypeBtn" type="button">
+              <span id="filterTypeLabel">All Events</span>
+              <span class="pill-arrow-round">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9L12 15L18 9"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <button class="filter-reset-icon-btn" id="filterOrdersResetBtn" type="button" title="Clear Filters">✕</button>
+      </div>
+      </div>
+
+      <!-- Individual Order Cards Container (Floating cards layout matching target image) -->
+      <div class="orders-cards-container" id="ordersList"></div>
+    </section>
+
+    <!-- TAB 2: INVENTORY PANEL -->
+    <section class="panel hidden" id="inventoryPanel">
+      <div class="screen-page-header">
+        <div>
+          <h1 class="screen-title">Inventory</h1>
+          <p class="screen-subtitle" id="inventorySubCount">8 items · 2 low in stock</p>
+        </div>
+        <button class="top-sq-add-btn" id="addInventoryTopBtn" type="button" title="Add Item">+</button>
+      </div>
+
+      <!-- Kitchen Stock Summary Card -->
+      <div class="stock-summary-card">
+        <div class="ssc-top">
+          <span class="ssc-label">TOTAL STOCK VALUATION</span>
+          <strong class="ssc-val" id="inventoryMasterVal">₹0</strong>
+        </div>
+        <div class="ssc-bottom-row">
+          <div class="ssc-stat">
+            <span class="ssc-stat-lbl">Active Items</span>
+            <strong id="inventoryMasterCount">0</strong>
+          </div>
+          <div class="ssc-stat align-right">
+            <span class="ssc-stat-lbl red">Low Stock Alerts</span>
+            <strong id="inventoryMasterAlerts" class="red">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-controls-bar">
+      <!-- Search Bar -->
+      <div class="search-bar-row">
+        <div class="pill-search-box">
+          <span class="search-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input aria-label="Search Inventory" id="inventorySearchInput" class="tab-search-input" placeholder="Search groceries, ingredients or utensils">
+        </div>
+      </div>
+
+      <!-- Sort Pills Row -->
+      <div class="sort-pills-row">
+        <span class="sort-label">Sort</span>
+        <button class="sort-pill active" id="invSortStock" data-sort="stock" type="button">Stock level</button>
+        <button class="sort-pill" id="invSortAlpha" data-sort="alpha" type="button">A–Z</button>
+        <button class="sort-pill" id="invSortValue" data-sort="value" type="button">Highest value</button>
+      </div>
+      </div>
+
+      <!-- Grouped List Card -->
+      <div class="grouped-list-card" id="inventoryList"></div>
+    </section>
+
+    <!-- TAB 3: VENDORS PANEL (Matches Image 5: step_478_media_4.jpg - NO MASTER CARD) -->
+    <section class="panel hidden" id="vendorsPanel">
+      <div class="screen-page-header">
+        <div>
+          <h1 class="screen-title">Vendors</h1>
+          <p class="screen-subtitle" id="vendorsSubCount">4 suppliers · 4 with open balances</p>
+        </div>
+        <button class="top-sq-add-btn" id="addVendorTopBtn" type="button" title="Add Vendor">+</button>
+      </div>
+
+      <div class="tab-controls-bar">
+      <!-- Search Bar -->
+      <div class="search-bar-row">
+        <div class="pill-search-box">
+          <span class="search-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input aria-label="Search Vendors" id="vendorsSearchInput" class="tab-search-input" placeholder="Search name or phone">
+        </div>
+      </div>
+
+      <!-- Sort Pills Row (Matches Image 5) -->
+      <div class="sort-pills-row">
+        <span class="sort-label">Sort</span>
+        <button class="sort-pill active" id="vendorSortBalance" data-sort="balance" type="button">Biggest balance</button>
+        <button class="sort-pill" id="vendorSortAlpha" data-sort="alpha" type="button">A–Z</button>
+        <button class="sort-pill" id="vendorSortRecent" data-sort="recent" type="button">Recent</button>
+      </div>
+      </div>
+
+      <!-- Grouped List Card (Matches Image 5) -->
+      <div class="grouped-list-card" id="vendorsList"></div>
+    </section>
+
+    <!-- TAB 4: CUSTOMERS PANEL (Matches Image 5: step_478_media_4.jpg - NO MASTER CARD) -->
+    <section class="panel hidden" id="customersPanel">
+      <div class="screen-page-header">
+        <div>
+          <h1 class="screen-title">Customers</h1>
+          <p class="screen-subtitle" id="customersSubCount">32 people · 22 with open balances</p>
+        </div>
+        <button class="top-sq-add-btn" id="addCustomerTopBtn" type="button" title="Add Customer">+</button>
+      </div>
+
+      <div class="tab-controls-bar">
+      <!-- Search Bar -->
+      <div class="search-bar-row">
+        <div class="pill-search-box">
+          <span class="search-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input aria-label="Search Customers" id="customersSearchInput" class="tab-search-input" placeholder="Search name or phone">
+        </div>
+      </div>
+
+      <!-- Sort Pills Row (Matches Image 5) -->
+      <div class="sort-pills-row">
+        <span class="sort-label">Sort</span>
+        <button class="sort-pill active" id="customerSortBalance" data-sort="balance" type="button">Biggest balance</button>
+        <button class="sort-pill" id="customerSortAlpha" data-sort="alpha" type="button">A–Z</button>
+        <button class="sort-pill" id="customerSortRecent" data-sort="recent" type="button">Recent</button>
+      </div>
+      </div>
+
+      <!-- Grouped List Card (Matches Image 5) -->
+      <div class="grouped-list-card" id="customersList"></div>
+    </section>
+
+    <!-- TAB 5: MENU PANEL (Matches Customers tab styling) -->
+    <section class="panel hidden" id="menuPanel">
+      <div class="screen-page-header">
+        <div>
+          <h1 class="screen-title">Menu</h1>
+          <p class="screen-subtitle" id="menuSubCount">0 custom menus</p>
+        </div>
+        <button class="top-sq-add-btn" id="addMenuTopBtn" type="button" title="Create Custom Menu">+</button>
+      </div>
+
+      <div class="tab-controls-bar">
+        <div class="search-bar-row">
+          <div class="pill-search-box">
+            <span class="search-icon">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <input aria-label="Search Menus" id="menusSearchInput" class="tab-search-input" placeholder="Search menu name, event or dish">
+          </div>
+        </div>
+
+        <div class="sort-pills-row">
+          <span class="sort-label">Sort</span>
+          <button class="sort-pill active" id="menuSortRecent" data-sort="recent" type="button">Recent</button>
+          <button class="sort-pill" id="menuSortAlpha" data-sort="alpha" type="button">A–Z</button>
+          <button class="sort-pill" id="menuSortDishes" data-sort="dishes" type="button">Most dishes</button>
+        </div>
+      </div>
+
+      <div class="grouped-list-card" id="menusList"></div>
+    </section>
+
+    <!-- SETTINGS PAGE (Matches Image 4: step_478_media_3.jpg) -->
+    <section class="panel hidden" id="settingsPanel">
+      <div class="settings-top-nav" style="display:flex; align-items:center; justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button class="nav-back-circle-btn" id="settingsBackBtn" title="Back" type="button" aria-label="Back">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <h1 class="settings-title">Settings</h1>
+        </div>
+      </div>
+
+      <!-- Dark Green Profile Card -->
+      <div class="settings-profile-card" id="editProfileBtn">
+        <div class="sp-avatar" id="settingsAvatarCircle">G</div>
+        <div class="sp-info">
+          <strong id="settingsProfileName">Gladson Menezes</strong>
+          <span id="settingsProfileSub">Edit name</span>
+        </div>
+      </div>
+
+      <div class="settings-columns-grid"><div class="settings-col">
+      <!-- Group: SUBSCRIPTION -->
+      <div class="settings-group-label">SUBSCRIPTION</div>
+      <div class="settings-card-group">
+        <div class="settings-item">
+          <div>
+            <strong>BRC Inventory Pro</strong>
+            <small>Everything unlocked</small>
+          </div>
+          <span class="active-badge-pill">Active</span>
+        </div>
+        <div class="settings-item" id="prefRestorePurchases">
+          <div>
+            <strong>Restore purchases</strong>
+          </div>
+          <span class="settings-value-sub">From the store</span>
+        </div>
+      </div>
+
+      <!-- Group: CATERING & INVENTORY CONFIG -->
+      <div class="settings-group-label">CATERING & INVENTORY CONFIG</div>
+      <div class="settings-card-group">
+        <div class="settings-item" id="prefManageDishes">
+          <div>
+            <strong>Catering Dishes</strong>
+            <small id="prefDishesCountSub">Configure menu dishes & default units</small>
+          </div>
+          <span class="settings-link-val">Manage ›</span>
+        </div>
+        <div class="settings-item" id="prefManageVessels">
+          <div>
+            <strong>Catering Vessels & Equipment</strong>
+            <small id="prefVesselsCountSub">Degchis, chafing dishes, buffet equipment</small>
+          </div>
+          <span class="settings-link-val">Manage ›</span>
+        </div>
+      </div>
+
+      </div><div class="settings-col">
+      <!-- Group: REMINDERS & PRIVACY -->
+      <div class="settings-group-label">REMINDERS & PRIVACY</div>
+      <div class="settings-card-group">
+        <div class="settings-item" id="prefRemindersBtn" style="cursor:pointer">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon purple" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+            </span>
+            <div>
+              <strong>Reminders</strong>
+              <small id="notificationRemindersSubLabel">Order, stock & overdue alerts</small>
+            </div>
+          </div>
+          <span class="settings-link-val" id="notificationRemindersValLabel">3 active ›</span>
+        </div>
+        <div class="settings-item">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon red" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><rect height="11" rx="3" width="18" x="3" y="11"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            </span>
+            <div>
+              <strong>App Passcode Lock</strong>
+              <small>4-digit PIN required on app launch</small>
+            </div>
+          </div>
+          <label class="toggle-switch">
+            <input id="passcodeToggle" type="checkbox">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="settings-item" id="changePinBtn" style="cursor:pointer">
+          <div style="padding-left:48px;">
+            <strong>Change PIN</strong>
+            <small>Set a new 4-digit security code</small>
+          </div>
+          <span class="settings-link-val">›</span>
+        </div>
+        <div class="settings-item">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon mint" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 10a2 2 0 00-2 2c0 2.21 1.79 4 4 4a4 4 0 004-4c0-3.31-2.69-6-6-6a6 6 0 00-6 6c0 5 3 9 8 10"/><path d="M12 14v-2M12 18v1"/></svg>
+            </span>
+            <div>
+              <strong>Biometric Unlock</strong>
+              <small>Fingerprint or Face ID unlock</small>
+            </div>
+          </div>
+          <label class="toggle-switch">
+            <input id="bioToggle" type="checkbox">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Group: APPEARANCE (Segmented Pill) -->
+      <div class="settings-group-label">APPEARANCE</div>
+      <div class="appearance-segmented-wrap">
+        <button class="appearance-seg-btn" id="themeSegSystem" data-theme="system" type="button">System</button>
+        <button class="appearance-seg-btn active" id="themeSegLight" data-theme="light" type="button">Light</button>
+        <button class="appearance-seg-btn" id="themeSegDark" data-theme="dark" type="button">Dark</button>
+      </div>
+
+      <!-- Group: YOUR DATA -->
+      <div class="settings-group-label">YOUR DATA</div>
+      <div class="settings-card-group">
+        <div class="settings-item" id="prefBackupRestore" style="cursor:pointer">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon blue" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"/></svg>
+            </span>
+            <div>
+              <strong>Backup & Restore</strong>
+              <small id="backupSubtitleLabel">Cloud storage & local JSON backup</small>
+            </div>
+          </div>
+          <span class="settings-link-val">›</span>
+        </div>
+        <div class="settings-item" id="prefExportCsv" style="cursor:pointer">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon mint" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            </span>
+            <div>
+              <strong>Export Ledger to CSV</strong>
+              <small>Export all tabs to Downloads CSV</small>
+            </div>
+          </div>
+          <span class="settings-link-val">CSV ›</span>
+        </div>
+        <div class="settings-item" id="prefGooglePlacesKey" style="cursor:pointer">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon red" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+            </span>
+            <div>
+              <strong>Google Maps Places API Key</strong>
+              <small id="googlePlacesKeyStatusLabel">Required for exact Google business listings</small>
+            </div>
+          </div>
+          <span class="settings-link-val" id="googlePlacesKeyBadge">Configure ›</span>
+        </div>
+        <div class="settings-item" id="prefLoadDemo" style="cursor:pointer">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon purple" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            </span>
+            <div>
+              <strong>Load Demo Data</strong>
+              <small>Sample catering orders, dishes & items</small>
+            </div>
+          </div>
+          <span class="settings-link-val">›</span>
+        </div>
+      </div>
+
+      <!-- Group: ACCOUNT (Shown when signed into Cloudflare D1) -->
+      <div id="settingsAccountSection" style="display:none;">
+        <div class="settings-group-label">ACCOUNT SESSION</div>
+        <div class="settings-card-group">
+          <div class="settings-item">
+            <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+              <span class="pref-icon blue" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+                <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <div>
+                <strong id="settingsAccountEmail">Signed In</strong>
+                <small id="settingsAccountProvider">Private Cloudflare D1 workspace</small>
+              </div>
+            </div>
+            <button type="button" id="settingsSignOutBtn" class="btn-danger-outline" style="height:34px; padding:0 12px; font-size:12px; border-radius:8px;">Sign Out</button>
+          </div>
+        </div>
+      </div>
+
+      </div></div>
+      <!-- Settings Footer -->
+      <div class="settings-footer-info">
+        <div class="sf-links">
+          <span style="cursor:pointer;" onclick="showNativeToast('Privacy Policy: All catering & inventory data stays locally in your browser storage.')">Privacy policy</span> · <span style="cursor:pointer;" onclick="showNativeToast('Terms of Service: BRC Inventory Catering Management.')">Terms of service</span>
+        </div>
+        <div class="sf-version">BRC Inventory 1.6.1 · your data stays safely in this browser</div>
+      </div>
+
+      <!-- Hidden file input for restore -->
+      <input type="file" id="backupFileInput" accept=".json" style="display:none;">
+    </section>
+
+  </div>
+
+  <!-- FLOATING ACTION BUTTON (Black pill with green +) -->
+  <button aria-label="New Entry" class="floating-fab-pill" id="fabAddBtn" type="button">
+    <span class="fab-plus-sign">+</span>
+    <span class="fab-btn-label" id="fabBtnLabel">New order</span>
+  </button>
+
+  <!-- LEFT NAVIGATION RAIL (Minimised with icons by default, 3-dash to open & close) -->
+  <div class="side-nav-backdrop" id="sideNavBackdrop"></div>
+  <nav aria-label="Main Navigation" class="docked-bottom-nav side-nav-rail" id="dockedBottomNav">
+    <div class="side-nav-top">
+      <button class="side-nav-toggle-btn" id="sideNavToggleBtn" type="button" title="Toggle Navigation Menu" aria-label="Toggle Navigation Menu" aria-expanded="false">
+        <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+          <line x1="4" y1="6" x2="20" y2="6"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="18" x2="20" y2="18"/>
+        </svg>
+      </button>
+      <span class="side-nav-brand-title">BRC Inventory</span>
+    </div>
+
+    <div class="docked-nav-inner">
+      <button class="docked-nav-tab active" data-tab="orders" onclick="switchTab('orders')" type="button" title="Orders">
+        <span class="docked-icon-pill">
+          <!-- Solar Outline: Sort Vertical -->
+          <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+            <path d="M4 17L8 21M8 21L12 17M8 21V3"/>
+            <path d="M20 7L16 3M16 3L12 7M16 3V21"/>
+          </svg>
+        </span>
+        <span class="docked-tab-label">Orders</span>
+      </button>
+
+      <button class="docked-nav-tab" data-tab="inventory" onclick="switchTab('inventory')" type="button" title="Inventory">
+        <span class="docked-icon-pill">
+          <!-- Solar Outline: Box Minimalistic -->
+          <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+            <path d="M3 9.5L12 4L21 9.5L12 15L3 9.5Z"/>
+            <path d="M3 9.5V14.5L12 20L21 14.5V9.5"/>
+            <path d="M12 15V20"/>
+          </svg>
+        </span>
+        <span class="docked-tab-label">Inventory</span>
+      </button>
+
+      <button class="docked-nav-tab" data-tab="vendors" onclick="switchTab('vendors')" type="button" title="Vendors">
+        <span class="docked-icon-pill">
+          <!-- Solar Outline: Delivery Truck -->
+          <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+            <path d="M2 7C2 5.34315 3.34315 4 5 4H13C14.6569 4 16 5.34315 16 7V17C16 17.5523 15.5523 18 15 18H5C3.34315 18 2 16.6569 2 15V7Z"/>
+            <path d="M16 8H19.2361C19.7486 8 20.2241 8.2796 20.4746 8.7255L21.7385 10.9723C21.9099 11.277 22 11.6214 22 11.9723V16C22 17.1046 21.1046 18 20 18H16"/>
+            <circle cx="6.5" cy="18.5" r="2.5"/>
+            <circle cx="17.5" cy="18.5" r="2.5"/>
+          </svg>
+        </span>
+        <span class="docked-tab-label">Vendors</span>
+      </button>
+
+      <button class="docked-nav-tab" data-tab="customers" onclick="switchTab('customers')" type="button" title="Customers">
+        <span class="docked-icon-pill">
+          <!-- Solar Outline: Users Group Rounded -->
+          <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+            <circle cx="12" cy="6" r="4"/>
+            <path d="M20 19C20 16.2386 16.4183 14 12 14C7.58172 14 4 16.2386 4 19"/>
+            <path d="M18 6C19.1046 6 20 6.89543 20 8C20 9.10457 19.1046 10 18 10"/>
+            <path d="M22 17C22 15.6193 20.8807 14.5 19.5 14.5"/>
+          </svg>
+        </span>
+        <span class="docked-tab-label">Customers</span>
+      </button>
+
+      <button class="docked-nav-tab" data-tab="menu" onclick="switchTab('menu')" type="button" title="Menu">
+        <span class="docked-icon-pill">
+          <!-- Solar Outline: Clipboard Menu -->
+          <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+            <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15"/>
+            <rect x="9" y="3" width="6" height="4" rx="1"/>
+            <path d="M9 12H15"/>
+            <path d="M9 16H13"/>
+          </svg>
+        </span>
+        <span class="docked-tab-label">Menu</span>
+      </button>
+    </div>
+
+    <div class="side-nav-bottom">
+      <button class="docked-nav-tab" id="sideNavSettingsBtn" data-tab="settings" onclick="openSettingsPage()" type="button" title="Settings">
+        <span class="docked-icon-pill">
+          <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </span>
+        <span class="docked-tab-label">Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- POPUP FORM SELECTION DIALOG (Remains a popup for + button) -->
+  <div class="dialog-modal" id="quickAddDialog">
+    <div class="dialog-head">
+      <div>
+        <h2>Quick Add Entry</h2>
+        <p>Choose entry type</p>
+      </div>
+      <button class="icon-btn" onclick="closeModal('quickAddDialog')" type="button">✕</button>
+    </div>
+    <div class="popup-options-grid">
+      <button class="popup-choice-btn" id="quickAddOrderBtn" type="button">
+        <span class="p-icon">
+          <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="p-text">
+          <strong>New Catering Order</strong>
+          <small>Book event, date, meal, pax & menu</small>
+        </span>
+      </button>
+      <button class="popup-choice-btn" id="quickAddInventoryBtn" type="button">
+        <span class="p-icon">
+          <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+            <line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+        </span>
+        <span class="p-text">
+          <strong>Add Inventory Item</strong>
+          <small>Stock, ingredients, units & low stock alert</small>
+        </span>
+      </button>
+      <button class="popup-choice-btn" id="quickAddVendorBtn" type="button">
+        <span class="p-icon">
+          <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+            <rect x="1" y="3" width="15" height="13"/>
+            <polygon points="16 8 20 8 23 11 23 16 16 16 8"/>
+            <circle cx="5.5" cy="18.5" r="2.5"/>
+            <circle cx="18.5" cy="18.5" r="2.5"/>
+          </svg>
+        </span>
+        <span class="p-text">
+          <strong>Add Vendor / Supplier</strong>
+          <small>Supply partner, contact details & dues</small>
+        </span>
+      </button>
+      <button class="popup-choice-btn" id="quickAddCustomerBtn" type="button">
+        <span class="p-icon">
+          <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </span>
+        <span class="p-text">
+          <strong>Register Customer</strong>
+          <small>Client profile, contact & dietary notes</small>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: ORDER DETAILS VIEW (Matches Image 4) -->
+  <div class="fullscreen-modal" id="recordDetailsModal">
+    <div class="record-detail-scroll-area">
+      <div class="record-detail-header-hero">
+      <div class="rdh-top-bar" style="display:flex; align-items:center; justify-content:space-between;">
+        <button class="rdh-back-btn" onclick="closeModal('recordDetailsModal')" type="button" aria-label="Back">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+
+        <button class="rdh-more-btn" id="rdhMoreOptionsBtn" type="button" aria-label="More options">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="12" r="2.2"/>
+            <circle cx="12" cy="12" r="2.2"/>
+            <circle cx="19" cy="12" r="2.2"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="rdh-profile-row">
+        <div class="rdh-avatar-sq" id="rdhAvatar">T</div>
+        <div class="rdh-title-info">
+          <h2 id="rdhName">The Insight Lab</h2>
+          <p id="rdhCategory">Wedding Catering (#TH20012026-1)</p>
+        </div>
+      </div>
+
+      <div class="rdh-status-row">
+        <button type="button" class="rdh-status-pill-btn" id="rdhStatusPillBtn" title="Change status">
+          <span id="rdhStatusPillText">BOOKED</span>
+          <span class="status-arrow-circle">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="rdh-big-amount" id="rdhAmount">₹1,00,000.00</div>
+      <div class="rdh-sub-amount-info" id="rdhSubInfo">Total Bill: ₹1,80,000.00 · Advance Paid: ₹80,000.00</div>
+    </div>
+
+    <div class="record-detail-body">
+      <!-- 4 Quick Action Cards: Work Order, Setups, Transport, Billing (All start white, not pre-selected) -->
+      <div class="quick-action-cards-grid">
+        <button class="qac-btn" id="qacWorkOrder" type="button" data-tab="work-order">
+          <div class="qac-icon-box">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+              <rect x="9" y="3" width="6" height="4" rx="2"/>
+              <path d="M9 14l2 2 4-4"/>
+            </svg>
+          </div>
+          <span class="qac-lbl">Work Order</span>
+        </button>
+
+        <button class="qac-btn" id="qacSetups" type="button" data-tab="setups">
+          <div class="qac-icon-box">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M2 18h20"/>
+              <path d="M4 18a8 8 0 0 1 16 0"/>
+              <circle cx="12" cy="4" r="1.5" fill="currentColor"/>
+              <path d="M12 4v2"/>
+              <path d="M7 14c1.5-1.5 3.5-2 5-2"/>
+            </svg>
+          </div>
+          <span class="qac-lbl">Setups</span>
+        </button>
+
+        <button class="qac-btn" id="qacTransport" type="button" data-tab="transport">
+          <div class="qac-icon-box">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+              <rect x="1" y="3" width="15" height="13"/>
+              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+              <circle cx="5.5" cy="18.5" r="2.5"/>
+              <circle cx="18.5" cy="18.5" r="2.5"/>
+            </svg>
+          </div>
+          <span class="qac-lbl">Transport</span>
+        </button>
+
+        <button class="qac-btn" id="qacBilling" type="button" data-tab="billing">
+          <div class="qac-icon-box">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16l4-2 4 2 4-2 4 2V4a2 2 0 0 0-2-2z"/>
+              <line x1="8" y1="6" x2="16" y2="6"/>
+              <line x1="8" y1="10" x2="16" y2="10"/>
+              <line x1="8" y1="14" x2="12" y2="14"/>
+            </svg>
+          </div>
+          <span class="qac-lbl">Billing</span>
+        </button>
+      </div>
+
+      <!-- IN-PLACE TAB 1: OVERVIEW (Default when no tab is selected) -->
+      <div id="rdTabOverview" class="rd-tab-content">
+        <div class="order-details-info-card">
+          <div class="odi-row">
+            <span class="odi-lbl">Event Date</span>
+            <strong class="odi-val" id="odiDateVal">25 Nov 2026</strong>
+          </div>
+          <div class="odi-row">
+            <span class="odi-lbl">Session & Serving Time</span>
+            <strong class="odi-val" id="odiSessionVal">Lunch (1:30 PM)</strong>
+          </div>
+          <div class="odi-row">
+            <span class="odi-lbl">Expected Guests</span>
+            <strong class="odi-val" id="odiGuestsVal">250 Pax</strong>
+          </div>
+          <div class="odi-row">
+            <span class="odi-lbl">Venue Address</span>
+            <strong class="odi-val" id="odiVenueVal">Grand Crystal Hall, MG Road</strong>
+          </div>
+          <div class="odi-row">
+            <span class="odi-lbl">Contact Phone</span>
+            <strong class="odi-val" id="odiPhoneVal">+91 98765 43210</strong>
+          </div>
+          <div class="odi-row">
+            <span class="odi-lbl">Catering Notes</span>
+            <span class="odi-val" id="odiNotesVal">No special notes added</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- IN-PLACE TAB 2: WORK ORDER VIEW -->
+      <div id="rdTabWorkOrder" class="rd-tab-content" style="display:none;">
+        <div id="rdWorkOrderContent"></div>
+      </div>
+
+      <!-- IN-PLACE TAB 3: SETUPS VIEW (Vessels Checklist matching round check images) -->
+      <div id="rdTabSetups" class="rd-tab-content" style="display:none;">
+        <div class="vessels-card">
+          <div class="vessels-card-header" style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div style="min-width:0; flex:1;">
+              <h3 style="font-size:16px; font-weight:800; margin:0 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Catering Vessels Checklist</h3>
+              <p style="font-size:12px; color:var(--muted); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Check off vessels as they are packed</p>
+            </div>
+            <span class="vessels-progress-badge" id="vesselsProgressBadge" style="font-size:12px; font-weight:700; color:#10b981; background:rgba(16,185,129,0.1); padding:4px 10px; border-radius:6px; white-space:nowrap; flex-shrink:0;">0 Items</span>
+          </div>
+
+          <!-- Inline Add Equipment Box (Row 1: Select Equipment, Row 2: Qty and +Add) -->
+          <div class="add-vessel-inline-box" style="margin-bottom:14px; background:var(--surface2); padding:12px 14px; border-radius:8px; border:1px solid var(--line); box-sizing:border-box; width:100%;">
+            <span style="font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Add Equipment to Order</span>
+            <!-- Row 1: Select Equipment dropdown full width -->
+            <div style="margin-top:8px; position:relative; width:100%; box-sizing:border-box;" class="custom-dropdown-wrap">
+              <button type="button" class="vessel-select-btn" id="newVesselSelectBtn" style="width:100%; height:46px; border-radius:8px; background:var(--surface); border:1px solid var(--line-strong); padding:0 14px; display:flex; align-items:center; justify-content:space-between; font-size:13.5px; font-weight:600; color:var(--text); cursor:pointer; box-sizing:border-box;">
+                <span id="newVesselSelectLabel" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Select Equipment...</span>
+                <span class="rect-arrow-badge" style="width:24px; height:24px; border-radius:8px; background:var(--surface2); color:var(--text); border:1px solid var(--line); margin-left:8px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </span>
+              </button>
+            </div>
+            <!-- Row 2: Quantity and +Add button -->
+            <div style="display:flex; gap:10px; align-items:center; margin-top:8px; width:100%; box-sizing:border-box;">
+              <div style="flex:1; min-width:0; height:46px; border-radius:8px; background:var(--surface); border:1px solid var(--line-strong); display:flex; align-items:center; justify-content:center; padding:0 12px; box-sizing:border-box;">
+                <input type="number" inputmode="numeric" min="1" id="newVesselQtyInput" placeholder="1" style="flex:1; min-width:0; width:100%; border:none; outline:none; background:transparent; font-size:16px; font-weight:700; color:var(--text); text-align:right; padding:0 4px 0 0;">
+                <span style="font-size:14px; font-weight:700; color:var(--muted); pointer-events:none; user-select:none; margin-left:3px; flex-shrink:0;">No</span>
+              </div>
+              <button type="button" class="btn-primary" id="addVesselToOrderBtn" style="padding:0 20px; min-width:84px; height:46px; border-radius:8px; font-weight:700; flex-shrink:0; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;">+ Add</button>
+            </div>
+          </div>
+
+          <div class="vessels-list-container" id="orderVesselsList">
+            <!-- Dynamic vessels rows with round checkmarks -->
+          </div>
+        </div>
+      </div>
+
+      <!-- IN-PLACE TAB 4: TRANSPORT VIEW -->
+      <div id="rdTabTransport" class="rd-tab-content" style="display:none;">
+        <div class="transport-card">
+          <div class="transport-card-header" style="margin-bottom:14px;">
+            <h3 style="font-size:16px; font-weight:800; margin:0 0 2px;">Transport & Logistics</h3>
+            <p style="font-size:12px; color:var(--muted); margin:0;">Dispatch vehicle and driver contact</p>
+          </div>
+
+          <div class="form-field-group">
+            <label class="form-label">VEHICLE NUMBER</label>
+            <input type="text" id="tpVehicleNo" class="form-input" placeholder="e.g. KA-01-MJ-4521">
+          </div>
+
+          <div class="form-field-group">
+            <label class="form-label">VEHICLE TYPE</label>
+            <input type="text" id="tpVehicleType" class="form-input" placeholder="e.g. Tata Ace / Bolero Pickup / Eeco">
+          </div>
+
+          <div class="form-field-group">
+            <label class="form-label">DRIVER CONTACT NUMBER</label>
+            <div style="display:flex; gap:8px;">
+              <input type="tel" id="tpDriverPhone" class="form-input" placeholder="e.g. +91 98455 12340" style="flex:1;">
+              <button type="button" class="btn-secondary" id="tpCallDriverBtn" style="width:48px; height:48px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; padding:0;" title="Call Driver">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-field-group">
+            <label class="form-label">DROP / VENUE LOCATION</label>
+            <input type="text" id="tpDropLocation" class="form-input" placeholder="Banquet Hall / Event Address">
+          </div>
+
+          <div class="form-field-group">
+            <label class="form-label">DISPATCH TIME</label>
+            <input type="text" id="tpDispatchTime" class="form-input" placeholder="e.g. 11:30 AM">
+          </div>
+        </div>
+      </div>
+
+      <!-- IN-PLACE TAB 5: BILLING VIEW -->
+      <div id="rdTabBilling" class="rd-tab-content" style="display:none;">
+        <div id="rdBillingContent"></div>
+      </div>
+    </div>
+  </div>
+
+    <!-- Sticky Bottom Actions (Permanently docked at bottom) -->
+    <div class="record-detail-bottom-bar" id="rdBottomBar">
+      <button class="rdb-secondary-btn" id="rdBottomSecondaryBtn" type="button">
+        + Add More Items
+      </button>
+      <button class="rdb-primary-btn" id="rdBottomPrimaryBtn" type="button" style="display:flex; align-items:center; justify-content:center; gap:6px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+          <polyline points="16 6 12 2 8 6"/>
+          <line x1="12" y1="2" x2="12" y2="15"/>
+        </svg>
+        <span style="color:inherit !important;">Share</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: STATEMENT / PDF VIEW (Matches Image 1: step_478_media_0.jpg) -->
+  <div class="fullscreen-modal" id="statementModal">
+    <div class="statement-top-nav">
+      <button class="st-back-circle-btn" onclick="closeModal('statementModal')" type="button" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="st-header-title">
+        <strong id="stNavTitle">Statement · Family</strong>
+        <small id="stNavSubtitle">PDF · 18 entries</small>
+      </div>
+      <div style="width:40px;"></div>
+    </div>
+
+    <div class="statement-body-container" style="padding:16px;">
+      <!-- White Paper Invoice Card matching Billing Tab -->
+      <div class="paper-statement-card" style="box-shadow:0 8px 30px rgba(0,0,0,0.06); border:1px solid var(--line); border-radius:8px; padding:22px; background:var(--surface);">
+        <div style="margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:12px;">
+            <h2 class="psc-title" style="font-size:22px; font-weight:800; margin:0; color:var(--text); white-space:nowrap;">Invoice</h2>
+            <img src="brc_logo.svg" alt="BRC Logo" style="height:24px; width:auto; max-width:145px; object-fit:contain; display:block;">
+          </div>
+          <p class="psc-sub" id="stDocumentSub" style="font-size:13.5px; font-weight:700; color:var(--text); margin:0 0 4px;">Invoice for Customer</p>
+          <p id="stPreparedBy" style="font-size:12px; color:var(--muted); margin:0 0 4px; font-weight:500;">Event Date · Time · Catering · Pax</p>
+          <div id="stOrderNumberBadge" style="color:#10b981; font-weight:800; font-size:18px; margin-top:6px;">#ORD-001</div>
+        </div>
+
+        <div class="psc-transactions-section" style="margin-top:16px;">
+          <table class="psc-table" style="width:100%; border-collapse:collapse; font-size:13px;">
+            <thead>
+              <tr style="color:var(--muted); font-size:11.5px; border-bottom:1px solid var(--line-strong); text-align:left; text-transform:uppercase; letter-spacing:0.5px;">
+                <th style="padding:8px 6px; width:28px;">#</th>
+                <th style="padding:8px 6px;">Item Details</th>
+                <th style="padding:8px 6px;">Type</th>
+                <th style="padding:8px 6px; text-align:right;">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="stTableBody"></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:20px; padding-top:14px; border-top:2px solid var(--line-strong); display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:15px; color:var(--text);">Total Invoice Amount</strong>
+            <strong id="stTotalAmount" style="font-size:18px; font-weight:800; color:var(--text);">₹0.00</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13.5px; color:var(--muted); font-weight:600;">Advance Paid</span>
+            <span id="stAdvancePaid" style="font-size:15px; font-weight:700; color:#10b981;">₹0.00</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13.5px; color:var(--muted); font-weight:600;">Outstanding</span>
+            <span id="stFooterOutstanding" style="font-size:15px; font-weight:700; color:#ef4444;">₹0.00</span>
+          </div>
+        </div>
+
+        <div style="font-size:11px; color:var(--muted); margin-top:16px; padding-top:10px; border-top:1px dashed var(--line); display:flex; justify-content:space-between;">
+          <span>Generated by BRC Inventory</span>
+          <span>Page 1 of 1</span>
+        </div>
+      </div>
+
+      <!-- Bottom Action Buttons: + Add Payment and Share Invoice -->
+      <div style="display:flex; gap:12px; margin-top:20px; margin-bottom:24px;">
+        <button class="btn-secondary" id="stAddPaymentBtn" type="button" style="flex:1; height:48px; border-radius:8px; font-weight:700;">+ Add Payment</button>
+        <button class="btn-primary" id="stShareInvoiceBtn" type="button" style="flex:1; height:48px; border-radius:8px; font-weight:700;">Share Invoice</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: CUSTOM MENU VIEW MODE (Invoice PDF Style) -->
+  <div class="fullscreen-modal" id="customMenuViewModal">
+    <div class="statement-top-nav">
+      <button class="st-back-circle-btn" onclick="closeModal('customMenuViewModal')" type="button" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="st-header-title">
+        <strong id="cmvNavTitle">Custom Menu</strong>
+        <small id="cmvNavSubtitle">Catering Menu Sheet</small>
+      </div>
+      <div style="width:42px;"></div>
+    </div>
+
+    <div class="statement-body-container" style="padding:16px;">
+      <div class="paper-statement-card" style="box-shadow:0 8px 30px rgba(0,0,0,0.06); border:1px solid var(--line); border-radius:8px; padding:22px; background:var(--surface);">
+        <div style="margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:12px;">
+            <h2 class="psc-title" style="font-size:22px; font-weight:800; margin:0; color:var(--text); white-space:nowrap;">Catering Menu</h2>
+            <img src="brc_logo.svg" alt="BRC Logo" style="height:24px; width:auto; max-width:145px; object-fit:contain; display:block;">
+          </div>
+          <p class="psc-sub" id="cmvMenuTitle" style="font-size:15px; font-weight:800; color:var(--text); margin:0 0 4px;">Custom Menu Name</p>
+          <p id="cmvMenuMeta" style="font-size:12.5px; color:var(--muted); margin:0 0 8px; font-weight:500;">Event Type · 0 Dishes</p>
+          <div id="cmvFoodBadge" class="cmv-food-badge veg">VEG</div>
+        </div>
+
+        <div class="psc-transactions-section" style="margin-top:16px;">
+          <table class="psc-table" style="width:100%; border-collapse:collapse; font-size:13px;">
+            <thead>
+              <tr style="color:var(--muted); font-size:11.5px; border-bottom:1px solid var(--line-strong); text-align:left; text-transform:uppercase; letter-spacing:0.5px;">
+                <th style="padding:8px 6px; width:28px;">#</th>
+                <th style="padding:8px 6px;">Dish Details</th>
+                <th style="padding:8px 6px; text-align:right;">Section</th>
+              </tr>
+            </thead>
+            <tbody id="cmvTableBody"></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:20px; padding-top:14px; border-top:2px solid var(--line-strong); display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:15px; color:var(--text);">Total Dishes Selected</strong>
+          <strong id="cmvTotalDishesCount" style="font-size:18px; font-weight:800; color:#10b981;">0</strong>
+        </div>
+
+        <div style="font-size:11px; color:var(--muted); margin-top:16px; padding-top:10px; border-top:1px dashed var(--line); display:flex; justify-content:space-between;">
+          <span>Generated by BRC Inventory</span>
+          <span>Page 1 of 1</span>
+        </div>
+      </div>
+
+      <div class="fullscreen-actions custom-menu-view-actions">
+        <button class="btn-secondary" id="cmvCancelBtn" type="button">Cancel</button>
+        <button class="btn-secondary" id="cmvEditBtn" type="button">Edit</button>
+        <button class="btn-danger-outline" id="cmvDeleteBtn" type="button">Delete</button>
+        <button class="btn-primary" id="cmvShareBtn" type="button">Share</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: ENTITY VIEW MODE (Inventory, Vendor, Customer) -->
+  <div class="fullscreen-modal" id="entityViewModal">
+    <div class="statement-top-nav">
+      <button class="st-back-circle-btn" onclick="closeModal('entityViewModal')" type="button" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="st-header-title">
+        <strong id="evNavTitle">Details</strong>
+        <small id="evNavSubtitle">View Mode</small>
+      </div>
+      <div style="width:42px;"></div>
+    </div>
+
+    <div class="statement-body-container ev-body-container" style="padding:16px;">
+      <div class="ev-split-grid">
+        <div class="ev-left-col">
+          <div class="ev-card-shell" id="evDetailsCard">
+            <div class="ev-hero-row">
+              <div class="avatar-sq-pastel color-teal ev-avatar" id="evAvatar">I</div>
+              <div class="ev-title-wrap">
+                <h2 id="evTitle">Item Name</h2>
+                <p id="evSubtitle">Category</p>
+              </div>
+              <span class="ev-status-pill" id="evBadge">In Stock</span>
+            </div>
+
+            <div class="ev-fields-grid" id="evFieldsGrid"></div>
+          </div>
+        </div>
+
+        <div class="ev-right-col">
+          <div class="ev-history-card" id="evHistoryCard">
+            <div class="evh-head">
+              <div>
+                <h3>History of Transactions</h3>
+                <p id="evHistorySubtitle">Activity &amp; transaction timeline</p>
+              </div>
+              <button class="ev-add-tx-btn" id="evAddTxToggleBtn" type="button">+ Add Entry</button>
+            </div>
+
+            <form class="ev-tx-form" id="evAddTxForm" style="display:none;">
+              <div class="ev-tx-pills" id="evTxKindPills"></div>
+              <div class="ev-tx-inputs-row">
+                <input type="number" id="evTxAmount" step="any" min="0" placeholder="Amount / Qty" required>
+                <input type="text" id="evTxNote" placeholder="Note (e.g. Bill #102, cash paid)">
+                <button type="submit" class="btn-primary ev-tx-save-btn">Add</button>
+              </div>
+            </form>
+
+            <div class="order-history-timeline ev-history-timeline" id="evHistoryTimelineList"></div>
+            <button type="button" class="ev-history-scroll-hint" id="evHistoryScrollHint" style="display:none;">
+              <span>Scroll up for more details</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14"/>
+                <path d="m19 12-7 7-7-7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="fullscreen-actions ev-actions-row">
+        <button class="btn-secondary" id="evCancelBtn" type="button">Cancel</button>
+        <button class="btn-danger-outline" id="evDeleteBtn" type="button">Delete</button>
+        <button class="btn-secondary ev-vendor-share-btn" id="evShareVendorPdfBtn" type="button" style="display:none; align-items:center; justify-content:center; gap:6px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+            <polyline points="16 6 12 2 8 6"/>
+            <line x1="12" y1="2" x2="12" y2="15"/>
+          </svg>
+          <span>Share PDF</span>
+        </button>
+        <button class="btn-primary" id="evEditBtn" type="button">Edit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: ORDER FORM -->
+  <div class="fullscreen-modal" id="orderModal">
+    <div class="fullscreen-modal-header">
+      <button class="modal-circle-btn" id="orderModalBackBtn" onclick="handleOrderModalClose()" type="button" title="Back" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="fullscreen-modal-title-box" style="text-align:center;">
+        <h2 id="orderModalTitle">New Catering Order</h2>
+        <p>Book event, date, pax and menu items</p>
+      </div>
+      <button class="modal-circle-btn" onclick="handleOrderModalClose()" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body">
+      <form id="orderForm" class="modal-form">
+        <input type="hidden" id="orderId">
+        <div class="form-group">
+          <label for="orderCustomerName">Customer / Client Name *</label>
+          <input type="text" id="orderCustomerName" placeholder="Client Name or Company" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="orderCustomerPhone">Phone Number *</label>
+            <input type="tel" id="orderCustomerPhone" placeholder="Enter Phone number" required>
+          </div>
+          <div class="form-group">
+            <label for="orderEventType">Event Type *</label>
+            <div class="form-custom-select-wrap">
+              <button type="button" class="form-rect-dropdown" id="orderEventTypeBtn">
+                <span class="frd-label" id="orderEventTypeLabel">Wedding</span>
+                <span class="rect-arrow-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9L12 15L18 9"/>
+                  </svg>
+                </span>
+              </button>
+              <input type="hidden" id="orderEventType" value="Wedding" required>
+            </div>
+          </div>
+        </div>
+
+        <!-- Merged Date & Serving Time Trigger (FinInsight Calendar Style) -->
+        <div class="form-group">
+          <label>Event Date & Serving Time *</label>
+          <button type="button" class="datetime-picker-trigger-btn" id="openDateTimePickerBtn">
+            <div class="dtp-trigger-left">
+              <span class="dtp-cal-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="6" width="18" height="15" rx="3" stroke-width="1.8"/>
+                  <path d="M3 10H21" stroke-width="1.8"/>
+                  <path d="M8 3V7" stroke-width="1.8"/>
+                  <path d="M16 3V7" stroke-width="1.8"/>
+                </svg>
+              </span>
+              <div class="dtp-trigger-text">
+                <strong id="dtpDisplayDate">24 Nov 2026</strong>
+                <span id="dtpDisplayTime">12:30 PM (Serving Time)</span>
+              </div>
+            </div>
+            <span class="rect-arrow-badge">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9L12 15L18 9"/>
+              </svg>
+            </span>
+          </button>
+          <input type="hidden" id="orderEventDate" required>
+          <input type="hidden" id="orderDeliveryTime" value="12:30 PM" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="orderEventMeal">Meal Session *</label>
+            <div class="form-custom-select-wrap">
+              <button type="button" class="form-rect-dropdown" id="orderEventMealBtn">
+                <span class="frd-label" id="orderEventMealLabel">Lunch</span>
+                <span class="rect-arrow-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9L12 15L18 9"/>
+                  </svg>
+                </span>
+              </button>
+              <input type="hidden" id="orderEventMeal" value="Lunch" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="orderGuestCount">Expected Guests *</label>
+            <input type="number" id="orderGuestCount" min="1" placeholder="e.g. 250" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="orderStatus">Order Status *</label>
+          <div class="form-custom-select-wrap">
+            <button type="button" class="form-rect-dropdown" id="orderStatusBtn">
+              <span class="frd-label" id="orderStatusLabel">Booked</span>
+              <span class="rect-arrow-badge">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9L12 15L18 9"/>
+                </svg>
+              </span>
+            </button>
+            <input type="hidden" id="orderStatus" value="Booked" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="orderVenue">Event Venue / Address *</label>
+          <div class="venue-address-input-wrap">
+            <input type="text" id="orderVenue" placeholder="Hall name, Landmark or Full address" required>
+            <button type="button" class="venue-map-icon-btn" id="openVenueMapBtn" title="Pick location from Maps">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-row financial-row">
+          <div class="form-group">
+            <label for="orderTotalAmount">Total Bill (₹) *</label>
+            <input type="text" inputmode="decimal" id="orderTotalAmount" placeholder="0.00" required>
+          </div>
+          <div class="form-group">
+            <label for="orderAdvancePaid">Advance Paid (₹)</label>
+            <input type="text" inputmode="decimal" id="orderAdvancePaid" placeholder="0.00">
+          </div>
+        </div>
+        <div class="order-balance-due-plain" id="orderBalanceDueWrap">
+          <span class="obd-label">Balance Due</span>
+          <span class="obd-amount" id="orderBalanceDueDisplay">₹0.00</span>
+          <input type="hidden" id="orderBalanceDue" value="0.00">
+        </div>
+
+        <!-- Menu Items & Raw Materials -->
+        <div class="form-group">
+          <label style="margin-bottom:6px;">Order Menu & Raw Materials</label>
+          <div class="menu-actions-row">
+            <button type="button" class="btn-menu-add" id="openAddMenuItemsBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5V19M5 12H19"/>
+              </svg>
+              <span>Add Items</span>
+            </button>
+            <button type="button" class="btn-menu-view" id="openViewMenuModalBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15"/>
+                <rect x="9" y="3" width="6" height="4" rx="1.5" stroke-width="2"/>
+                <path d="M9 12H15"/>
+                <path d="M9 16H13"/>
+              </svg>
+              <span id="viewMenuBtnLabel">View Menu (0)</span>
+            </button>
+          </div>
+          <div class="selected-menu-items-chips" id="selectedMenuItemsChips" style="display:none;"></div>
+          <input type="hidden" id="orderMenuItems">
+        </div>
+
+        <!-- Catering Notes (Free text) -->
+        <div class="form-group">
+          <label for="orderCateringNotes">Catering Notes & Instructions</label>
+          <textarea id="orderCateringNotes" rows="3" placeholder="Free text for chef notes, client dietary needs, delivery instructions..."></textarea>
+        </div>
+
+        <div class="fullscreen-actions">
+          <button type="button" class="btn-secondary" onclick="handleOrderModalClose()">Cancel</button>
+          <button type="submit" class="btn-primary">Save Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: FININSIGHT CALENDAR & TIME PICKER -->
+  <div class="fullscreen-modal" id="calendarDateTimePickerModal" style="z-index: 10550;">
+    <div class="fullscreen-modal-header">
+      <div class="fullscreen-modal-title-box">
+        <h2>Event Date & Time</h2>
+        <p>Pick date and select serving / delivery time</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('calendarDateTimePickerModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body">
+      <!-- FinInsight Calendar Card -->
+      <div class="fin-calendar-card">
+        <div class="fin-cal-month-bar">
+          <button type="button" class="fin-cal-nav-btn" id="finCalPrevMonthBtn">‹</button>
+          <button type="button" class="fin-cal-title-btn" id="finCalMonthTitleBtn">
+            <span id="finCalMonthTitle">November 2026</span>
+            <span class="fin-cal-title-chevron" id="finCalMonthTitleChevron">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9L12 15L18 9"/>
+              </svg>
+            </span>
+          </button>
+          <button type="button" class="fin-cal-nav-btn" id="finCalNextMonthBtn">›</button>
+        </div>
+
+        <!-- DAYS VIEW (Default) -->
+        <div id="finCalDaysView">
+          <div class="fin-cal-weekdays">
+            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+          </div>
+          <div class="fin-cal-days-grid" id="finCalDaysGrid"></div>
+        </div>
+
+        <!-- MONTH & YEAR PICKER VIEW (Shown on clicking Month & Year) -->
+        <div id="finCalPickerView" style="display: none;">
+          <!-- Year Selector -->
+          <div class="fin-cal-year-bar">
+            <button type="button" class="fin-cal-nav-btn" id="finCalPrevYearBtn">‹</button>
+            <div class="fin-cal-year-title" id="finCalPickerYearText">2026</div>
+            <button type="button" class="fin-cal-nav-btn" id="finCalNextYearBtn">›</button>
+          </div>
+          <!-- Quick Year Pills Strip -->
+          <div class="fin-cal-quick-years" id="finCalQuickYears"></div>
+          <!-- 12-Month Grid -->
+          <div class="fin-cal-months-grid" id="finCalMonthsGrid"></div>
+        </div>
+      </div>
+
+      <!-- Merged Serving Time Section -->
+      <div class="fin-time-section">
+        <div class="fin-time-title">Serving / Delivery Time</div>
+        <div class="fin-time-presets-grid" id="finTimePresetsGrid">
+          <button type="button" class="fin-time-preset-pill" data-time="8:00 AM">8:00 AM</button>
+          <button type="button" class="fin-time-preset-pill" data-time="9:00 AM">9:00 AM</button>
+          <button type="button" class="fin-time-preset-pill active" data-time="12:30 PM">12:30 PM</button>
+          <button type="button" class="fin-time-preset-pill" data-time="1:30 PM">1:30 PM</button>
+          <button type="button" class="fin-time-preset-pill" data-time="4:30 PM">4:30 PM</button>
+          <button type="button" class="fin-time-preset-pill" data-time="7:00 PM">7:00 PM</button>
+          <button type="button" class="fin-time-preset-pill" data-time="8:00 PM">8:00 PM</button>
+          <button type="button" class="fin-time-preset-pill" data-time="9:00 PM">9:00 PM</button>
+        </div>
+        <div class="fin-custom-time-container">
+          <div class="fin-custom-time-header-row">
+            <span class="custom-time-label">Custom Time:</span>
+          </div>
+          <div class="fin-custom-time-controls-row">
+            <div class="fin-custom-time-stepper-box">
+              <button type="button" class="time-spinner-btn" id="timeHourDownBtn" title="Hour Down">▼</button>
+              <span class="time-spinner-val" id="timeHourVal">12</span>
+              <button type="button" class="time-spinner-btn" id="timeHourUpBtn" title="Hour Up">▲</button>
+              <span class="time-spinner-sep">:</span>
+              <button type="button" class="time-spinner-btn" id="timeMinDownBtn" title="Minute Down">▼</button>
+              <span class="time-spinner-val" id="timeMinVal">30</span>
+              <button type="button" class="time-spinner-btn" id="timeMinUpBtn" title="Minute Up">▲</button>
+            </div>
+            <div class="time-ampm-toggle" id="timeAmPmToggle">
+              <button type="button" class="ampm-btn" id="ampmBtnAM" data-period="AM">AM</button>
+              <button type="button" class="ampm-btn active" id="ampmBtnPM" data-period="PM">PM</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Apply Action -->
+    <div class="menu-items-bottom-bar">
+      <span id="finCalSelectedSummary">24 Nov 2026 · 12:30 PM</span>
+      <button type="button" class="btn-primary" id="applyDateTimePickerBtn" style="min-width: 140px;">Set Date & Time</button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: ADD MENU ITEMS & RAW MATERIALS (3-Step Wizard) -->
+  <div class="fullscreen-modal" id="menuItemsModal" style="z-index: 10500;">
+    <div class="fullscreen-modal-header wizard-modal-header">
+      <button class="modal-circle-btn" id="wizardBackBtn" type="button" title="Back" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="fullscreen-modal-title-box" style="text-align:center;">
+        <h2 id="wizardHeaderTitle">Catering Dishes</h2>
+        <p id="wizardHeaderSubtitle">Step 1 of 3 · Select dishes for order</p>
+      </div>
+      <button class="modal-circle-btn" id="wizardCloseBtn" onclick="closeModal('menuItemsModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body">
+      <!-- Step 1: Dishes View -->
+      <div id="mptsDishesView">
+        <!-- Search Bar -->
+        <div class="pill-search-box" style="margin-bottom: 12px;">
+          <span class="search-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+              <circle cx="11.5" cy="11.5" r="8"/>
+              <path d="M20 20L17.5 17.5"/>
+            </svg>
+          </span>
+          <input aria-label="Search Dishes" id="menuDishesSearchInput" class="tab-search-input" placeholder="Search dishes, drinks..." style="border-radius:8px; height:48px;">
+        </div>
+
+        <!-- Category Filter Pills (Center aligned) -->
+        <div class="filter-dropdown-pills-row" id="menuItemsCategoryRow" style="margin-bottom: 14px; justify-content:center;">
+          <button type="button" class="filter-drop-pill active" data-cat="all">All</button>
+          <button type="button" class="filter-drop-pill" data-cat="Starters">Starters</button>
+          <button type="button" class="filter-drop-pill" data-cat="Main Course">Main Course</button>
+          <button type="button" class="filter-drop-pill" data-cat="Rice & Breads">Rice & Breads</button>
+          <button type="button" class="filter-drop-pill" data-cat="Desserts">Desserts</button>
+          <button type="button" class="filter-drop-pill" data-cat="Beverages">Beverages</button>
+        </div>
+
+        <!-- Custom Dish Fast Add Row -->
+        <div class="custom-dish-input-row">
+          <input type="text" id="customDishInput" placeholder="Add custom dish name...">
+          <input type="number" id="customDishQtyNum" class="custom-dish-qty-input" placeholder="250" value="250" min="1" step="1">
+          <button type="button" class="btn-primary custom-dish-add-btn" id="addCustomDishBtn">+ Add</button>
+        </div>
+
+        <!-- List of Available Dishes -->
+        <div class="menu-items-picker-list" id="menuDishesPickerList"></div>
+      </div>
+
+      <!-- Step 2: Raw Materials View -->
+      <div id="mptsRawMaterialsView" style="display:none;">
+        <!-- Search Bar and Create Raw Material Button -->
+        <div style="display:flex; gap:8px; margin-bottom: 12px; align-items:center;">
+          <div class="pill-search-box" style="flex:1; margin-bottom:0;">
+            <span class="search-icon">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+                <circle cx="11.5" cy="11.5" r="8"/>
+                <path d="M20 20L17.5 17.5"/>
+              </svg>
+            </span>
+            <input aria-label="Search Raw Materials" id="menuRawSearchInput" class="tab-search-input" placeholder="Search kitchen inventory..." style="border-radius:8px; height:48px;">
+          </div>
+          <button type="button" class="btn-primary" id="toggleCreateRawCardBtn" style="height:48px; min-height:48px; border-radius:8px; padding:0 14px; font-size:12.5px; font-weight:700; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; flex-shrink:0;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5V19M5 12H19"/>
+            </svg>
+            <span>Create</span>
+          </button>
+        </div>
+
+        <!-- Inline Card to Create New Raw Material -->
+        <div id="createRawInlineCard" style="display:none; background:var(--surface2); border:1.5px solid var(--line-strong); border-radius:8px; padding:14px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:13px; font-weight:800; color:var(--text);">Create New Raw Material</strong>
+            <button type="button" id="closeCreateRawCardBtn" style="background:none; border:none; color:var(--muted); font-size:16px; cursor:pointer; padding:2px 6px;">✕</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <input type="text" id="customRawInput" placeholder="Material Name (e.g. Saffron / Kesar)" style="width:100%; height:46px; padding:0 14px; border-radius:6px; border:1.5px solid var(--line-strong); background:var(--surface); color:var(--text); font-size:14px; font-weight:600; box-sizing:border-box;">
+            <div style="display:grid; grid-template-columns: 1.6fr 1fr; gap:10px;">
+              <div class="form-custom-select-wrap">
+                <button type="button" class="form-rect-dropdown" id="customRawCatSelectBtn">
+                  <span class="frd-label" id="customRawCatSelectLabel">Groceries & Grains</span>
+                  <span class="rect-arrow-badge">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M6 9L12 15L18 9"/>
+                    </svg>
+                  </span>
+                </button>
+                <input type="hidden" id="customRawCatSelect" value="Groceries & Grains">
+              </div>
+              <div class="form-custom-select-wrap">
+                <button type="button" class="form-rect-dropdown" id="customRawUnitSelectBtn">
+                  <span class="frd-label" id="customRawUnitSelectLabel">kg</span>
+                  <span class="rect-arrow-badge">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M6 9L12 15L18 9"/>
+                    </svg>
+                  </span>
+                </button>
+                <input type="hidden" id="customRawUnitSelect" value="kg">
+              </div>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <input type="number" id="customRawQtyNum" placeholder="Qty" value="5" min="0.1" step="any" style="width:85px; flex:0 0 85px; height:46px; padding:0 10px; text-align:center; border-radius:6px; border:1.5px solid var(--line-strong); background:var(--surface); color:var(--text); font-size:14px; font-weight:700; box-sizing:border-box;">
+              <button type="button" class="btn-primary" id="addCustomRawBtn" style="flex:1; height:46px; min-height:46px; border-radius:6px; padding:0 16px; font-size:13.5px; font-weight:700; white-space:nowrap; display:flex; align-items:center; justify-content:center;">Save & Add</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- List of Raw Materials from Inventory -->
+        <div class="menu-items-picker-list" id="menuRawPickerList"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Action Bar (Next Button) -->
+    <div class="menu-items-bottom-bar">
+      <span id="menuItemsSelectedCount">0 items in order</span>
+      <button type="button" class="btn-primary" id="doneAddMenuItemsBtn" style="min-width: 140px; display:inline-flex; align-items:center; justify-content:center; gap:6px;">Next ➔</button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: ORDER PREVIEW / CATERING MENU SHEET (Step 3) -->
+  <div class="fullscreen-modal" id="viewMenuModal" style="z-index: 10520;">
+    <div class="fullscreen-modal-header wizard-modal-header">
+      <button class="modal-circle-btn" id="viewMenuBackBtn" type="button" title="Back" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="fullscreen-modal-title-box" style="text-align:center;">
+        <h2>Order Preview</h2>
+        <p id="viewMenuSub">Step 3 of 3 · Catering Menu Sheet</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('viewMenuModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body">
+      <div id="viewMenuContent"></div>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div class="menu-items-bottom-bar">
+      <button type="button" class="btn-secondary" id="vmAddMoreBtn" style="flex:1;margin-right:6px;">+ Add More</button>
+      <button type="button" class="btn-primary" id="vmDoneBtn" style="flex:1; margin-left:6px; background:#0f201a; border:1px solid rgba(52, 211, 153, 0.4); color:#34d399;">Done</button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: INVENTORY ITEM -->
+  <div class="fullscreen-modal" id="inventoryModal">
+    <div class="fullscreen-modal-header">
+      <button class="modal-circle-btn" id="inventoryModalBackBtn" onclick="handleEntityModalClose('inventoryModal')" type="button" title="Back" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="fullscreen-modal-title-box" style="text-align:center;">
+        <h2 id="inventoryModalTitle">Add Inventory Item</h2>
+        <p>Kitchen stock, raw ingredients & equipment</p>
+      </div>
+      <button class="modal-circle-btn" onclick="handleEntityModalClose('inventoryModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body">
+      <form id="inventoryForm" class="modal-form">
+        <input type="hidden" id="inventoryId">
+
+        <div class="form-group">
+          <label for="inventoryName">Item Name *</label>
+          <input type="text" id="inventoryName" placeholder="e.g. Basmati Rice, Cooking Oil, Chafing Dishes" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inventoryCategory">Category *</label>
+            <div class="form-custom-select-wrap">
+              <button type="button" class="form-rect-dropdown" id="inventoryCategoryBtn">
+                <span class="frd-label" id="inventoryCategoryLabel">Groceries & Grains</span>
+                <span class="rect-arrow-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9L12 15L18 9"/>
+                  </svg>
+                </span>
+              </button>
+              <input type="hidden" id="inventoryCategory" value="Groceries & Grains" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="inventoryUnit">Unit of Measure *</label>
+            <div class="form-custom-select-wrap">
+              <button type="button" class="form-rect-dropdown" id="inventoryUnitBtn">
+                <span class="frd-label" id="inventoryUnitLabel">kg (Kilograms)</span>
+                <span class="rect-arrow-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9L12 15L18 9"/>
+                  </svg>
+                </span>
+              </button>
+              <input type="hidden" id="inventoryUnit" value="kg" required>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inventoryQuantity">Current Stock *</label>
+            <input type="number" id="inventoryQuantity" step="0.1" min="0" placeholder="0" required>
+          </div>
+          <div class="form-group">
+            <label for="inventoryMinStock">Low Stock Alert Level *</label>
+            <input type="number" id="inventoryMinStock" step="0.1" min="0" placeholder="e.g. 10" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="inventoryUnitPrice">Cost Price per Unit (₹)</label>
+          <input type="number" id="inventoryUnitPrice" step="0.1" min="0" placeholder="e.g. 120">
+        </div>
+
+        <div class="fullscreen-actions">
+          <button type="button" class="btn-secondary" onclick="handleEntityModalClose('inventoryModal')">Cancel</button>
+          <button type="button" class="btn-danger-outline" id="deleteInventoryBtn" style="display:none;">Delete</button>
+          <button type="submit" class="btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: VENDOR -->
+  <div class="fullscreen-modal" id="vendorModal">
+    <div class="fullscreen-modal-header">
+      <button class="modal-circle-btn" id="vendorModalBackBtn" onclick="handleEntityModalClose('vendorModal')" type="button" title="Back" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="fullscreen-modal-title-box" style="text-align:center;">
+        <h2 id="vendorModalTitle">Add Vendor</h2>
+        <p>Register supplier, contact person and balance</p>
+      </div>
+      <button class="modal-circle-btn" onclick="handleEntityModalClose('vendorModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body">
+      <form id="vendorForm" class="modal-form">
+        <input type="hidden" id="vendorId">
+
+        <div class="form-group">
+          <label for="vendorName">Vendor Business Name *</label>
+          <input type="text" id="vendorName" placeholder="e.g. Sri Krishna Dairy Products" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="vendorContactPerson">Contact Person</label>
+            <input type="text" id="vendorContactPerson" placeholder="e.g. Suresh Kumar">
+          </div>
+          <div class="form-group">
+            <label for="vendorPhone">Phone Number *</label>
+            <input type="tel" id="vendorPhone" placeholder="+91 98765 12345" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="vendorCategory">Supplier Category *</label>
+          <div class="form-custom-select-wrap">
+            <button type="button" class="form-rect-dropdown" id="vendorCategoryBtn">
+              <span class="frd-label" id="vendorCategoryLabel">Dairy & Milk</span>
+              <span class="rect-arrow-badge">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9L12 15L18 9"/>
+                </svg>
+              </span>
+            </button>
+            <input type="hidden" id="vendorCategory" value="Dairy & Milk" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="vendorAddress">Market Address / Location</label>
+          <input type="text" id="vendorAddress" placeholder="e.g. Shop #42, City Market Yard">
+        </div>
+
+        <div class="fullscreen-actions">
+          <button type="button" class="btn-secondary" onclick="handleEntityModalClose('vendorModal')">Cancel</button>
+          <button type="button" class="btn-danger-outline" id="deleteVendorBtn" style="display:none;">Delete</button>
+          <button type="submit" class="btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: CUSTOMER -->
+  <div class="fullscreen-modal" id="customerModal">
+    <div class="fullscreen-modal-header">
+      <button class="modal-circle-btn" id="customerModalBackBtn" onclick="handleEntityModalClose('customerModal')" type="button" title="Back" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="fullscreen-modal-title-box" style="text-align:center;">
+        <h2 id="customerModalTitle">Add Customer</h2>
+        <p>Register client name, phone and event notes</p>
+      </div>
+      <button class="modal-circle-btn" onclick="handleEntityModalClose('customerModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body">
+      <form id="customerForm" class="modal-form">
+        <input type="hidden" id="customerId">
+
+        <div class="form-group">
+          <label for="customerName">Client / Customer Name *</label>
+          <input type="text" id="customerName" placeholder="e.g. Muni P&G or Rajesh Sharma" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="customerPhone">Phone Number *</label>
+            <input type="tel" id="customerPhone" placeholder="+91 98450 12345" required>
+          </div>
+          <div class="form-group">
+            <label for="customerDietary">Dietary Preference</label>
+            <div class="form-custom-select-wrap">
+              <button type="button" class="form-rect-dropdown" id="customerDietaryBtn">
+                <span class="frd-label" id="customerDietaryLabel">Standard Mixed</span>
+                <span class="rect-arrow-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9L12 15L18 9"/>
+                  </svg>
+                </span>
+              </button>
+              <input type="hidden" id="customerDietary" value="Standard">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="customerAddress">Address / Location</label>
+          <input type="text" id="customerAddress" placeholder="Area, City or Office Address">
+        </div>
+
+        <div class="form-group">
+          <label for="customerNotes">Client Notes & Special Preferences</label>
+          <textarea id="customerNotes" rows="3" placeholder="e.g. Prefers spicy Andhra style, annual corporate customer..."></textarea>
+        </div>
+
+        <div class="fullscreen-actions">
+          <button type="button" class="btn-secondary" onclick="handleEntityModalClose('customerModal')">Cancel</button>
+          <button type="button" class="btn-danger-outline" id="deleteCustomerBtn" style="display:none;">Delete</button>
+          <button type="submit" class="btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: CUSTOM MENU BUILDER -->
+  <div class="fullscreen-modal" id="customMenuModal">
+    <div class="fullscreen-modal-header">
+      <button class="modal-circle-btn" id="customMenuModalBackBtn" onclick="closeModal('customMenuModal')" type="button" title="Back" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="fullscreen-modal-title-box" style="text-align:center;">
+        <h2 id="customMenuModalTitle">Create Custom Menu</h2>
+        <p>Select dishes from Settings Catering Dishes</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('customMenuModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body">
+      <form id="customMenuForm" class="modal-form">
+        <input type="hidden" id="customMenuId">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="customMenuName">Menu Name *</label>
+            <input type="text" id="customMenuName" placeholder="e.g. Grand Wedding Feast" required>
+          </div>
+          <div class="form-group">
+            <label for="customMenuEventType">Event Type *</label>
+            <div class="form-custom-select-wrap">
+              <button type="button" class="form-rect-dropdown" id="customMenuEventTypeBtn">
+                <span class="frd-label" id="customMenuEventTypeLabel">Wedding</span>
+                <span class="rect-arrow-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9L12 15L18 9"/>
+                  </svg>
+                </span>
+              </button>
+              <input type="hidden" id="customMenuEventType" value="Wedding" required>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Type of Food *</label>
+          <div class="food-type-seg-wrap" id="customMenuFoodTypeGroup">
+            <button type="button" class="food-type-seg-btn active" data-food="Veg">
+              <span class="food-dot veg"></span>Veg
+            </button>
+            <button type="button" class="food-type-seg-btn" data-food="Non-Veg">
+              <span class="food-dot nonveg"></span>Non-Veg
+            </button>
+            <button type="button" class="food-type-seg-btn" data-food="Veg & Non-Veg">
+              <span class="food-dot mixed"></span>Veg &amp; Non-Veg
+            </button>
+          </div>
+          <input type="hidden" id="customMenuFoodType" value="Veg">
+        </div>
+
+        <div class="custom-menu-sections-grid" id="customMenuSectionsContainer"></div>
+
+        <div class="fullscreen-actions custom-menu-actions-row">
+          <button type="button" class="btn-secondary" onclick="closeModal('customMenuModal')">Cancel</button>
+          <button type="button" class="btn-danger-outline" id="deleteCustomMenuBtn" style="display:none;">Delete</button>
+          <button type="button" class="btn-secondary custom-menu-share-btn" id="shareCustomMenuBtn">Share</button>
+          <button type="submit" class="btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: MANAGE CATERING DISHES (from Settings) -->
+  <div class="fullscreen-modal" id="manageDishesModal" style="z-index: 10560;">
+    <div class="fullscreen-modal-header wizard-modal-header">
+      <button class="modal-circle-btn" onclick="closeModal('manageDishesModal')" type="button" title="Back" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="fullscreen-modal-title-box" style="text-align:center;">
+        <h2>Catering Dishes Master</h2>
+        <p>Add and configure master menu items and default units</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('manageDishesModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body">
+      <!-- Add New Master Dish -->
+      <div style="background:var(--surface2);padding:14px;border-radius:8px;border:1px solid var(--line-strong);margin-bottom:16px;">
+        <strong style="display:block;font-size:13px;margin-bottom:10px;">+ Add New Menu Dish</strong>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <input type="text" id="newMasterDishName" placeholder="Dish name (e.g. Kadai Paneer)" style="width:100%;height:48px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text);font-size:14px;font-weight:600;">
+          <div style="display:flex;gap:10px;width:100%;">
+            <div class="form-custom-select-wrap" style="flex:2;min-width:0;">
+              <button type="button" class="form-rect-dropdown" id="newMasterDishCatBtn" style="height:48px;min-height:48px;border-radius:8px;">
+                <span class="frd-label" id="newMasterDishCatLabel">Starters</span>
+                <span class="rect-arrow-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9L12 15L18 9"/>
+                  </svg>
+                </span>
+              </button>
+              <input type="hidden" id="newMasterDishCat" value="Starters">
+            </div>
+            <div class="form-custom-select-wrap" style="flex:1;min-width:0;">
+              <button type="button" class="form-rect-dropdown" id="newMasterDishUnitBtn" style="height:48px;min-height:48px;border-radius:8px;padding:0 10px;">
+                <span class="frd-label" id="newMasterDishUnitLabel">pax</span>
+                <span class="rect-arrow-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9L12 15L18 9"/>
+                  </svg>
+                </span>
+              </button>
+              <input type="hidden" id="newMasterDishUnit" value="pax">
+            </div>
+          </div>
+          <button type="button" class="btn-primary" id="saveMasterDishBtn" style="height:46px;border-radius:8px;font-weight:700;">Save Dish</button>
+        </div>
+      </div>
+
+      <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:var(--muted);letter-spacing:0.5px;margin-bottom:10px;">Configured Dishes</div>
+      <div id="masterDishesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+    <div class="menu-items-bottom-bar">
+      <span id="masterDishesCountText">0 dishes configured</span>
+      <button type="button" class="btn-primary" onclick="closeModal('manageDishesModal')" style="min-width:120px;">Done</button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN MODAL: MANAGE CATERING VESSELS & EQUIPMENT (from Settings) -->
+  <div class="fullscreen-modal" id="manageVesselsModal" style="z-index: 10565;">
+    <div class="fullscreen-modal-header wizard-modal-header">
+      <button class="modal-circle-btn" onclick="closeModal('manageVesselsModal')" type="button" title="Back" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="fullscreen-modal-title-box" style="text-align:center;">
+        <h2>Catering Vessels Master</h2>
+        <p>Manage master inventory of degchis, chafing dishes & equipment</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('manageVesselsModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body">
+      <!-- Add New Master Vessel -->
+      <div style="background:var(--surface2);padding:14px;border-radius:8px;border:1px solid var(--line-strong);margin-bottom:16px;">
+        <strong style="display:block;font-size:13px;margin-bottom:10px;">+ Add New Vessel / Equipment</strong>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <input type="text" id="newMasterVesselName" placeholder="Vessel name (e.g. 50L Biryani Degchi, Chafing Dish Set)" style="width:100%;height:48px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text);font-size:14px;font-weight:600;">
+          <div class="form-custom-select-wrap" style="width:100%;">
+            <button type="button" class="form-rect-dropdown" id="newMasterVesselCatBtn" style="height:48px;min-height:48px;border-radius:8px;">
+              <span class="frd-label" id="newMasterVesselCatLabel">Degchi & Pots</span>
+              <span class="rect-arrow-badge">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9L12 15L18 9"/>
+                </svg>
+              </span>
+            </button>
+            <input type="hidden" id="newMasterVesselCat" value="Degchi & Pots">
+          </div>
+          <button type="button" class="btn-primary" id="saveMasterVesselBtn" style="height:46px;border-radius:8px;font-weight:700;">Save Equipment</button>
+        </div>
+      </div>
+
+      <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:var(--muted);letter-spacing:0.5px;margin-bottom:10px;">Master Vessels & Equipment List</div>
+      <div id="masterVesselsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+    <div class="menu-items-bottom-bar">
+      <span id="masterVesselsCountText">0 items configured</span>
+      <button type="button" class="btn-primary" onclick="closeModal('manageVesselsModal')" style="min-width:120px;">Done</button>
+    </div>
+  </div>
+
+  <!-- MODAL: ORDER HISTORY TIMELINE -->
+  <div class="fullscreen-modal" id="orderHistoryModal" style="z-index: 10580;">
+    <div class="fullscreen-modal-header">
+      <button class="modal-circle-btn" onclick="closeModal('orderHistoryModal')" type="button" title="Back" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="fullscreen-modal-title-box" style="text-align:center;">
+        <h2 id="orderHistoryTitle">Order History</h2>
+        <p id="orderHistorySubtitle">Activity log & updates</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('orderHistoryModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body" style="padding:16px;">
+      <div class="order-history-timeline" id="orderHistoryTimelineList"></div>
+    </div>
+    <div class="menu-items-bottom-bar">
+      <button type="button" class="btn-primary" onclick="closeModal('orderHistoryModal')" style="width:100%;">Close History</button>
+    </div>
+  </div>
+
+  <!-- MODAL: DELETE ORDER CONFIRMATION -->
+  <div class="fullscreen-modal" id="deleteOrderConfirmModal" style="z-index: 10600; display:none; background:rgba(0,0,0,0.55); align-items:center; justify-content:center; padding:20px;">
+    <div style="background:var(--surface); border-radius:8px; padding:24px; width:100%; max-width:380px; box-shadow:0 24px 64px rgba(0,0,0,0.4); border:1px solid var(--line-strong); text-align:center;">
+      <div style="width:54px; height:54px; border-radius:50%; background:#fee2e2; color:#ef4444; display:grid; place-items:center; font-size:24px; margin:0 auto 16px;">
+        🗑️
+      </div>
+      <h3 id="deleteConfirmTitle" style="font-size:18px; font-weight:800; margin:0 0 8px; color:var(--text);">Delete Order?</h3>
+      <p id="deleteOrderConfirmMsg" style="font-size:13.5px; color:var(--muted); line-height:1.5; margin:0 0 20px;">Are you sure you want to delete this catering order? This will permanently remove the order, work order, and billing details.</p>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn-secondary" onclick="closeModal('deleteOrderConfirmModal')" style="flex:1;">Cancel</button>
+        <button type="button" class="btn-primary" id="confirmDeleteOrderBtn" style="flex:1; background:#ef4444; border-color:#ef4444; color:#fff;">Delete Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BOOK TRANSPORT APP CHOOSER -->
+  <div class="fullscreen-modal" id="transportAppsModal" style="z-index: 10580; display:none; background:rgba(0,0,0,0.55); align-items:center; justify-content:center; padding:20px;">
+    <div style="background:var(--surface); border-radius:10px; padding:24px; width:100%; max-width:440px; box-shadow:0 24px 64px rgba(0,0,0,0.4); border:1px solid var(--line-strong);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px;">
+        <div>
+          <h3 style="font-size:17px; font-weight:800; margin:0 0 3px;">Book / Dispatch Transport</h3>
+          <p style="font-size:12.5px; color:var(--muted); margin:0;">Select logistics app or service</p>
+        </div>
+        <button type="button" class="modal-circle-btn" onclick="closeModal('transportAppsModal')" title="Back / Close" aria-label="Back">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+        <button type="button" class="transport-app-item" id="appPorterBtn">
+          <div class="tai-icon-badge" style="background:#2563eb; color:#fff;">🚚</div>
+          <div class="tai-info">
+            <strong>Porter (Tata Ace / Pickup 8ft)</strong>
+            <span>Book immediate or scheduled logistics mini-truck</span>
+          </div>
+          <span style="font-weight:700; color:var(--muted);">›</span>
+        </button>
+        <button type="button" class="transport-app-item" id="appUberBtn">
+          <div class="tai-icon-badge" style="background:#0f172a; color:#fff;">⚡</div>
+          <div class="tai-info">
+            <strong>Uber Freight / Package</strong>
+            <span>Dispatch parcel or equipment via local cab/van</span>
+          </div>
+          <span style="font-weight:700; color:var(--muted);">›</span>
+        </button>
+        <button type="button" class="transport-app-item" id="appMapsBtn">
+          <div class="tai-icon-badge" style="background:#10b981; color:#fff;">📍</div>
+          <div class="tai-info">
+            <strong>Navigate to Venue (Google Maps)</strong>
+            <span>Open live route to event banquet hall</span>
+          </div>
+          <span style="font-weight:700; color:var(--muted);">›</span>
+        </button>
+        <button type="button" class="transport-app-item" id="appCallDriverBtn">
+          <div class="tai-icon-badge" style="background:#f59e0b; color:#fff;">📞</div>
+          <div class="tai-info">
+            <strong>Call Driver Directly</strong>
+            <span>Connect with assigned logistics driver</span>
+          </div>
+          <span style="font-weight:700; color:var(--muted);">›</span>
+        </button>
+      </div>
+      <button type="button" class="btn-secondary" onclick="closeModal('transportAppsModal')" style="width:100%; height:46px; border-radius:8px;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- MODAL: SHARE VENDOR PAYMENT HISTORY PDF (DATE-WISE FILTER) -->
+  <div class="fullscreen-modal" id="vendorSharePdfModal" style="z-index: 10590; display:none; background:rgba(0,0,0,0.55); align-items:center; justify-content:center; padding:20px;">
+    <div class="vendor-pdf-dialog-card">
+      <div class="vendor-pdf-dialog-head">
+        <div>
+          <h3 id="vendorPdfModalTitle">Share Payment History PDF</h3>
+          <p id="vendorPdfModalSub">Filter transactions by date before generating PDF</p>
+        </div>
+        <button type="button" class="modal-circle-btn" onclick="closeModal('vendorSharePdfModal')" title="Close" aria-label="Close">✕</button>
+      </div>
+
+      <div class="vendor-pdf-filter-box">
+        <div class="vendor-pdf-presets" id="vendorPdfPresetRow">
+          <button type="button" class="sort-pill active" data-preset="all">All Dates</button>
+          <button type="button" class="sort-pill" data-preset="today">Today</button>
+          <button type="button" class="sort-pill" data-preset="week">Last 7 Days</button>
+          <button type="button" class="sort-pill" data-preset="month">This Month</button>
+          <button type="button" class="sort-pill" data-preset="custom">Custom</button>
+        </div>
+        <div class="vendor-pdf-dates-row">
+          <div class="vendor-pdf-date-field">
+            <label for="vendorPdfFromBtn">FROM DATE</label>
+            <button type="button" id="vendorPdfFromBtn" class="vendor-pdf-date-btn">
+              <span id="vendorPdfFromLabel">All Dates</span>
+              <span class="vendor-pdf-cal-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="16" rx="3"/>
+                  <path d="M3 10h18"/>
+                  <path d="M8 3v4"/>
+                  <path d="M16 3v4"/>
+                </svg>
+              </span>
+            </button>
+            <input type="hidden" id="vendorPdfFromDate">
+          </div>
+          <div class="vendor-pdf-date-field">
+            <label for="vendorPdfToBtn">TO DATE</label>
+            <button type="button" id="vendorPdfToBtn" class="vendor-pdf-date-btn">
+              <span id="vendorPdfToLabel">All Dates</span>
+              <span class="vendor-pdf-cal-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="16" rx="3"/>
+                  <path d="M3 10h18"/>
+                  <path d="M8 3v4"/>
+                  <path d="M16 3v4"/>
+                </svg>
+              </span>
+            </button>
+            <input type="hidden" id="vendorPdfToDate">
+          </div>
+        </div>
+
+        <!-- Custom Fin-Calendar Drawer matching App UI -->
+        <div class="fin-calendar-card vendor-pdf-inline-cal" id="vendorPdfInlineCalendar" style="display:none;">
+          <div class="vendor-pdf-cal-topbar">
+            <span id="vendorPdfCalTargetLabel">Select From Date</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="vendor-pdf-cal-mini-btn" id="vendorPdfCalClearBtn">Clear</button>
+              <button type="button" class="vendor-pdf-cal-mini-btn primary" id="vendorPdfCalDoneBtn">Done</button>
+            </div>
+          </div>
+          <div class="fin-cal-month-bar">
+            <button type="button" class="fin-cal-nav-btn" id="vendorPdfCalPrevMonthBtn">‹</button>
+            <button type="button" class="fin-cal-title-btn" id="vendorPdfCalMonthTitleBtn">
+              <span id="vendorPdfCalMonthTitle">November 2026</span>
+              <span class="fin-cal-title-chevron" id="vendorPdfCalMonthChevron">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9L12 15L18 9"/>
+                </svg>
+              </span>
+            </button>
+            <button type="button" class="fin-cal-nav-btn" id="vendorPdfCalNextMonthBtn">›</button>
+          </div>
+          <div id="vendorPdfCalDaysView">
+            <div class="fin-cal-weekdays">
+              <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+            </div>
+            <div class="fin-cal-days-grid" id="vendorPdfCalDaysGrid"></div>
+          </div>
+          <div id="vendorPdfCalPickerView" style="display:none;">
+            <div class="fin-cal-year-bar">
+              <button type="button" class="fin-cal-nav-btn" id="vendorPdfCalPrevYearBtn">‹</button>
+              <div class="fin-cal-year-title" id="vendorPdfCalPickerYearText">2026</div>
+              <button type="button" class="fin-cal-nav-btn" id="vendorPdfCalNextYearBtn">›</button>
+            </div>
+            <div class="fin-cal-quick-years" id="vendorPdfCalQuickYears"></div>
+            <div class="fin-cal-months-grid" id="vendorPdfCalMonthsGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vendor-pdf-summary-grid">
+        <div class="vendor-pdf-stat">
+          <span>ENTRIES</span>
+          <strong id="vendorPdfMatchCount">0</strong>
+        </div>
+        <div class="vendor-pdf-stat">
+          <span>TOTAL PAID</span>
+          <strong id="vendorPdfPaidTotal" style="color:#10B981;">₹0</strong>
+        </div>
+        <div class="vendor-pdf-stat">
+          <span>BALANCE DUE</span>
+          <strong id="vendorPdfCurrentDue">₹0</strong>
+        </div>
+      </div>
+
+      <div class="vendor-pdf-preview-wrap">
+        <div class="vendor-pdf-preview-head">
+          <span>Filtered Payment &amp; Ledger Entries</span>
+          <span id="vendorPdfRangeBadge">All Dates</span>
+        </div>
+        <div class="vendor-pdf-preview-list" id="vendorPdfPreviewList"></div>
+      </div>
+
+      <div class="vendor-pdf-actions">
+        <button type="button" class="btn-secondary" onclick="closeModal('vendorSharePdfModal')">Cancel</button>
+        <button type="button" class="btn-primary" id="vendorPdfShareConfirmBtn" style="display:inline-flex; align-items:center; justify-content:center; gap:7px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+            <polyline points="16 6 12 2 8 6"/>
+            <line x1="12" y1="2" x2="12" y2="15"/>
+          </svg>
+          <span>Generate &amp; Share PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN / SHEET MODAL: VENUE MAP PICKER -->
+  <div class="fullscreen-modal" id="venueMapModal" style="z-index: 10550; display:none;">
+    <div class="fullscreen-modal-header">
+      <div class="fullscreen-modal-title-box">
+        <h2>Select Event Venue</h2>
+        <p>Pick location on map or search landmark</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('venueMapModal')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="fullscreen-modal-body" style="padding: 16px; display:flex; flex-direction:column; gap:12px;">
+      <div class="venue-map-search-row">
+        <div class="pill-search-box" style="flex:1; margin-bottom:0;">
+          <span class="search-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+              <circle cx="11.5" cy="11.5" r="8"/>
+              <path d="M20 20L17.5 17.5"/>
+            </svg>
+          </span>
+          <input id="venueMapSearchInput" class="venue-search-input" placeholder="Search venue, banquet hall, area, road..." autocomplete="off" style="border-radius:8px; height:48px;">
+          <button type="button" id="venueMapClearSearchBtn" class="venue-clear-search-btn" title="Clear search" aria-label="Clear search" style="display:none;">✕</button>
+        </div>
+        <button type="button" class="btn-primary" id="venueMapSearchBtn" style="height:48px; border-radius:8px; padding:0 16px; font-size:13px; font-weight:700;">Search</button>
+        <div id="venueSearchSuggestions" class="venue-search-suggestions" style="display:none;"></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span style="font-size:12px; font-weight:800; color:var(--text); display:flex; align-items:center; gap:4px; flex-shrink:0;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#EA4335">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+          </svg>
+          Google Maps
+        </span>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+          <button type="button" id="toggleMapLayerBtn" class="venue-gps-btn venue-square-3d-btn" title="3D Satellite / Map View" aria-label="3D Satellite View">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2" fill="currentColor" fill-opacity="0.18"/>
+              <polyline points="2 17 12 22 22 17"/>
+              <polyline points="2 12 12 17 22 12"/>
+            </svg>
+            <span id="mapLayerText" style="display:none;">Satellite</span>
+          </button>
+          <button type="button" id="venueGpsBtn" class="venue-gps-btn">My Location</button>
+          <button type="button" id="venueGmapsKeyBtn" class="venue-gps-btn" title="Configure Google Places API Key">API Key</button>
+          <button type="button" id="openExternalGmapsBtn" class="venue-gps-btn" title="Open in Google Maps App">Open in App</button>
+        </div>
+      </div>
+
+      <!-- Optional Google Places API (New) Key Configuration Bar -->
+      <div id="gmapsApiKeyBar" style="display:none; background:var(--surface2); border:1px solid var(--line-strong); border-radius:8px; padding:10px 12px; gap:8px; flex-direction:column;">
+        <div style="font-size:12px; color:var(--text); font-weight:700; display:flex; justify-content:space-between; align-items:center;">
+          <span>Google Places API (New) Key</span>
+          <span style="font-size:11px; color:var(--muted); font-weight:500;">Enables exact Google Maps business results</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="password" id="gmapsApiKeyInput" placeholder="Paste Google Cloud API key (AIza...)" autocomplete="off" style="flex:1; height:38px; padding:0 10px; border-radius:6px; border:1px solid var(--line-strong); background:var(--surface); color:var(--text); font-size:12.5px;">
+          <button type="button" id="gmapsApiKeySaveBtn" class="btn-primary" style="height:38px; padding:0 14px; border-radius:6px; font-size:12px;">Save</button>
+          <button type="button" id="gmapsApiKeyClearBtn" class="btn-secondary" style="height:38px; padding:0 10px; border-radius:6px; font-size:12px;">Clear</button>
+        </div>
+      </div>
+
+      <!-- Map View Container -->
+      <div id="venueMapContainer" class="venue-map-container"></div>
+
+      <!-- Selected Venue Details Card -->
+      <div class="venue-selected-card">
+        <div class="vsc-header">Selected Venue / Address:</div>
+        <p id="venueSelectedAddressText" class="vsc-address">Grand Crystal Hall, MG Road, Bengaluru</p>
+      </div>
+
+      <!-- Quick Venues Pills -->
+      <div class="quick-venues-box">
+        <span style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:6px; display:block;">Quick Popular Venues:</span>
+        <div class="quick-venues-pills">
+          <button type="button" class="qv-pill" data-addr="Grand Crystal Hall, MG Road, Bengaluru">Grand Crystal Hall</button>
+          <button type="button" class="qv-pill" data-addr="Royal Palace Convention Center, Main Road, Bengaluru">Royal Palace Center</button>
+          <button type="button" class="qv-pill" data-addr="TechCorp Auditorium, Ecospace, Bellandur, Bengaluru">TechCorp Auditorium</button>
+          <button type="button" class="qv-pill" data-addr="Green Villa Garden Lawn, Koramangala, Bengaluru">Green Villa Lawn</button>
+          <button type="button" class="qv-pill" data-addr="Palace Grounds, Jayamahal, Bengaluru">Palace Grounds</button>
+        </div>
+      </div>
+    </div>
+    <div class="menu-items-bottom-bar" style="gap: 14px;">
+      <button type="button" class="btn-secondary" onclick="closeModal('venueMapModal')" style="min-width:100px;">Cancel</button>
+      <button type="button" class="btn-primary" id="confirmVenueAddressBtn" style="flex:1;">Confirm & Copy Address</button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       ALL FLOATING DROPDOWN MENUS (At root level to ensure proper stacking)
+       ========================================================================= -->
+
+  <!-- 1. Orders Period Menu -->
+  <div class="filter-select-menu" id="ordersPeriodMenu" style="display:none;position:fixed;z-index:999999;">
+    <div class="filter-menu-item active" data-period="all">All Orders</div>
+    <div class="filter-menu-item" data-period="thisWeek">This Week</div>
+    <div class="filter-menu-item" data-period="thisMonth">This Month</div>
+    <div class="filter-menu-item" data-period="newOrders">New Orders</div>
+    <div class="filter-menu-item" data-period="delivered">Delivered</div>
+  </div>
+
+  <!-- 2. Meal Sessions Filter Menu -->
+  <div class="filter-select-menu" id="filterDirectionsMenu" style="display:none;position:fixed;z-index:999999;">
+    <div class="filter-menu-item active" data-filter="all">All Sessions</div>
+    <div class="filter-menu-item" data-filter="lunch">Lunch Session</div>
+    <div class="filter-menu-item" data-filter="dinner">Dinner Session</div>
+    <div class="filter-menu-item" data-filter="breakfast">Breakfast Session</div>
+  </div>
+
+  <!-- 3. Statuses Filter Menu (Exact 7 Statuses) -->
+  <div class="filter-select-menu" id="filterStatusesMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-filter="all">All Statuses</div>
+    <div class="filter-menu-item" data-filter="booked">Booked</div>
+    <div class="filter-menu-item" data-filter="preparing">Preparing</div>
+    <div class="filter-menu-item" data-filter="cooking">Cooking</div>
+    <div class="filter-menu-item" data-filter="packing">Packing</div>
+    <div class="filter-menu-item" data-filter="in-transit">In Transit</div>
+    <div class="filter-menu-item" data-filter="delivered">Delivered</div>
+    <div class="filter-menu-item" data-filter="canceled">Canceled</div>
+  </div>
+
+  <!-- 4. Events Filter Menu -->
+  <div class="filter-select-menu" id="filterCategoriesMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-filter="all">All Events</div>
+    <div class="filter-menu-item" data-filter="wedding">Wedding</div>
+    <div class="filter-menu-item" data-filter="corporate">Corporate</div>
+    <div class="filter-menu-item" data-filter="birthday">Birthday</div>
+    <div class="filter-menu-item" data-filter="reception">Reception</div>
+    <div class="filter-menu-item" data-filter="housewarming">Housewarming</div>
+    <div class="filter-menu-item" data-filter="dinner-buffet">Dinner Buffet</div>
+  </div>
+
+  <!-- 5. Order Form: Event Type Menu -->
+  <div class="filter-select-menu form-select-menu" id="orderEventTypeMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="Wedding">Wedding</div>
+    <div class="filter-menu-item" data-val="Birthday">Birthday</div>
+    <div class="filter-menu-item" data-val="Reception">Reception</div>
+    <div class="filter-menu-item" data-val="Corporate">Corporate Event</div>
+    <div class="filter-menu-item" data-val="Housewarming">Housewarming</div>
+    <div class="filter-menu-item" data-val="Dinner Buffet">Dinner Buffet</div>
+    <div class="filter-menu-item" data-val="Other">Other Event</div>
+  </div>
+
+  <!-- 6. Order Form: Meal Session Menu -->
+  <div class="filter-select-menu form-select-menu" id="orderEventMealMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="Lunch">Lunch</div>
+    <div class="filter-menu-item" data-val="Dinner">Dinner</div>
+    <div class="filter-menu-item" data-val="Breakfast">Breakfast</div>
+    <div class="filter-menu-item" data-val="High Tea">High Tea</div>
+    <div class="filter-menu-item" data-val="Full Day">Full Day</div>
+  </div>
+
+  <!-- 7. Order Form: Status Menu (Exact 7 Statuses) -->
+  <div class="filter-select-menu form-select-menu" id="orderStatusMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="Booked">Booked</div>
+    <div class="filter-menu-item" data-val="Preparing">Preparing</div>
+    <div class="filter-menu-item" data-val="Cooking">Cooking</div>
+    <div class="filter-menu-item" data-val="Packing">Packing</div>
+    <div class="filter-menu-item" data-val="In Transit">In Transit</div>
+    <div class="filter-menu-item" data-val="Delivered">Delivered</div>
+    <div class="filter-menu-item" data-val="Canceled">Canceled</div>
+  </div>
+
+  <!-- 8. Floating Status Menu for Order Cards & Order Details (Exact 7 Statuses) -->
+  <div class="filter-select-menu" id="orderCardStatusMenu" style="display:none;position:fixed;z-index:1000000;width:175px;box-shadow:0 12px 36px rgba(0,0,0,0.22);border-radius:8px;">
+    <div class="filter-menu-item os-menu-item" data-status="Booked">Booked</div>
+    <div class="filter-menu-item os-menu-item" data-status="Preparing">Preparing</div>
+    <div class="filter-menu-item os-menu-item" data-status="Cooking">Cooking</div>
+    <div class="filter-menu-item os-menu-item" data-status="Packing">Packing</div>
+    <div class="filter-menu-item os-menu-item" data-status="In Transit">In Transit</div>
+    <div class="filter-menu-item os-menu-item" data-status="Delivered">Delivered</div>
+    <div class="filter-menu-item os-menu-item" data-status="Canceled">Canceled</div>
+  </div>
+
+  <!-- 9. Floating Options Menu for Order Details 3-Dots (Details, Edit, History, Delete) -->
+  <div class="filter-select-menu" id="orderDetailOptionsMenu" style="display:none;position:fixed;z-index:1000000;width:150px;box-shadow:0 12px 36px rgba(0,0,0,0.22);border-radius:8px;">
+    <div class="filter-menu-item od-menu-item active" data-action="details">Details</div>
+    <div class="filter-menu-item od-menu-item" data-action="edit">Edit</div>
+    <div class="filter-menu-item od-menu-item" data-action="history">History</div>
+    <div class="filter-menu-item od-menu-item" data-action="delete" style="color:#ef4444;font-weight:700;">Delete</div>
+  </div>
+
+  <!-- 10. Inventory Form: Category Menu (Matches Filter Menu UI) -->
+  <div class="filter-select-menu form-select-menu" id="inventoryCategoryMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="Groceries & Grains">Groceries & Grains</div>
+    <div class="filter-menu-item" data-val="Dairy & Milk">Dairy & Milk</div>
+    <div class="filter-menu-item" data-val="Meat & Poultry">Meat & Poultry</div>
+    <div class="filter-menu-item" data-val="Spices & Oils">Spices & Oils</div>
+    <div class="filter-menu-item" data-val="Vegetables">Fresh Vegetables</div>
+    <div class="filter-menu-item" data-val="Utensils & Equipment">Utensils & Equipment</div>
+    <div class="filter-menu-item" data-val="Disposables">Disposables</div>
+  </div>
+
+  <!-- 11. Inventory Form: Unit Menu (Matches Filter Menu UI with Ltr & gms) -->
+  <div class="filter-select-menu form-select-menu" id="inventoryUnitMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="kg" data-label="kg (Kilograms)">kg (Kilograms)</div>
+    <div class="filter-menu-item" data-val="Ltr" data-label="Ltr (Litres)">Ltr (Litres)</div>
+    <div class="filter-menu-item" data-val="gms" data-label="gms (Grams)">gms (Grams)</div>
+    <div class="filter-menu-item" data-val="pcs" data-label="pcs (Pieces)">pcs (Pieces)</div>
+    <div class="filter-menu-item" data-val="bags" data-label="bags (Sacks/Bags)">bags (Sacks/Bags)</div>
+    <div class="filter-menu-item" data-val="sets" data-label="sets (Serving Sets)">sets (Serving Sets)</div>
+    <div class="filter-menu-item" data-val="boxes" data-label="boxes (Boxes)">boxes (Boxes)</div>
+  </div>
+
+  <!-- 12. Setups Equipment Select Menu (Floating root menu with high z-index & smooth touch scrolling) -->
+  <div class="filter-select-menu form-select-menu" id="newVesselSelectMenu" style="display:none;position:fixed;z-index:1000000;max-height:260px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,0.25);"></div>
+
+  <!-- 13. Customer Form: Dietary Preference Menu (Matches Filter Menu UI) -->
+  <div class="filter-select-menu form-select-menu" id="customerDietaryMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="Standard" data-label="Standard Mixed">Standard Mixed</div>
+    <div class="filter-menu-item" data-val="Pure Veg" data-label="Pure Vegetarian">Pure Vegetarian</div>
+    <div class="filter-menu-item" data-val="Jain Food" data-label="Jain (No Onion/Garlic)">Jain (No Onion/Garlic)</div>
+    <div class="filter-menu-item" data-val="Halal" data-label="Halal">Halal</div>
+  </div>
+
+  <!-- 14. Vendor Form: Supplier Category Menu (Matches Filter Menu UI) -->
+  <div class="filter-select-menu form-select-menu" id="vendorCategoryMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="Dairy & Milk">Dairy & Milk</div>
+    <div class="filter-menu-item" data-val="Groceries Wholesale">Groceries Wholesale</div>
+    <div class="filter-menu-item" data-val="Meat & Poultry">Meat & Poultry</div>
+    <div class="filter-menu-item" data-val="Vegetables Market">Fresh Vegetables Market</div>
+    <div class="filter-menu-item" data-val="Crockery & Equipment Rental">Crockery & Rentals</div>
+    <div class="filter-menu-item" data-val="Gas & Fuel">Commercial Gas & Fuel</div>
+    <div class="filter-menu-item" data-val="Packaging & Disposables">Packaging & Disposables</div>
+  </div>
+
+  <!-- 15. Create Raw Material: Category Menu (Matches Filter Menu UI) -->
+  <div class="filter-select-menu form-select-menu" id="customRawCatSelectMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="Groceries & Grains">Groceries & Grains</div>
+    <div class="filter-menu-item" data-val="Dairy & Milk">Dairy & Milk</div>
+    <div class="filter-menu-item" data-val="Spices & Oils">Spices & Oils</div>
+    <div class="filter-menu-item" data-val="Vegetables & Fruits">Vegetables & Fruits</div>
+    <div class="filter-menu-item" data-val="Meat & Poultry">Meat & Poultry</div>
+    <div class="filter-menu-item" data-val="Utensils & Equipment">Utensils & Equipment</div>
+  </div>
+
+  <!-- 16. Create Raw Material: Unit Menu (Matches Filter Menu UI) -->
+  <div class="filter-select-menu form-select-menu" id="customRawUnitSelectMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="kg" data-label="kg">kg (Kilograms)</div>
+    <div class="filter-menu-item" data-val="L" data-label="L">L (Litres)</div>
+    <div class="filter-menu-item" data-val="g" data-label="g">g (Grams)</div>
+    <div class="filter-menu-item" data-val="pcs" data-label="pcs">pcs (Pieces)</div>
+    <div class="filter-menu-item" data-val="sets" data-label="sets">sets (Sets)</div>
+    <div class="filter-menu-item" data-val="box" data-label="box">box (Boxes)</div>
+  </div>
+
+  <!-- 17. Master Dishes: Category Menu (Matches Filter Menu UI) -->
+  <div class="filter-select-menu form-select-menu" id="newMasterDishCatMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item" data-val="Welcome Drink">Welcome Drink</div>
+    <div class="filter-menu-item active" data-val="Starters">Starters</div>
+    <div class="filter-menu-item" data-val="Main Course">Main Course</div>
+    <div class="filter-menu-item" data-val="Rice & Breads">Rice & Breads</div>
+    <div class="filter-menu-item" data-val="Desserts">Desserts</div>
+    <div class="filter-menu-item" data-val="Beverages">Beverages</div>
+  </div>
+
+  <!-- 20. Custom Menu: Event Type Menu -->
+  <div class="filter-select-menu form-select-menu" id="customMenuEventTypeMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="Wedding">Wedding</div>
+    <div class="filter-menu-item" data-val="Birthday">Birthday</div>
+    <div class="filter-menu-item" data-val="Reception">Reception</div>
+    <div class="filter-menu-item" data-val="Corporate">Corporate Event</div>
+    <div class="filter-menu-item" data-val="Housewarming">Housewarming</div>
+    <div class="filter-menu-item" data-val="Dinner Buffet">Dinner Buffet</div>
+    <div class="filter-menu-item" data-val="Other">Other Event</div>
+  </div>
+
+  <!-- 21. Custom Menu: Category + Dropdown (Items from Settings Catering Dishes) -->
+  <div class="filter-select-menu form-select-menu cms-category-dropdown" id="customMenuCategoryPickerMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="cms-dropdown-search-wrap">
+      <input type="text" id="customMenuCategorySearchInput" class="cms-dropdown-search-input" placeholder="Search dishes...">
+    </div>
+    <div class="cms-dropdown-items-list" id="customMenuCategoryItemsList"></div>
+  </div>
+
+  <!-- 18. Master Dishes: Quantity Type Menu (Matches Filter Menu UI) -->
+  <div class="filter-select-menu form-select-menu" id="newMasterDishUnitMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="pax" data-label="pax">pax</div>
+    <div class="filter-menu-item" data-val="pcs" data-label="pcs">pcs</div>
+    <div class="filter-menu-item" data-val="kg" data-label="kg">kg</div>
+    <div class="filter-menu-item" data-val="cups" data-label="cups">cups</div>
+    <div class="filter-menu-item" data-val="glasses" data-label="glasses">glasses</div>
+  </div>
+
+  <!-- 19. Master Vessels: Category Menu (Matches Filter Menu UI) -->
+  <div class="filter-select-menu form-select-menu" id="newMasterVesselCatMenu" style="display:none;position:fixed;z-index:1000000;">
+    <div class="filter-menu-item active" data-val="Degchi & Pots">Degchi & Pots</div>
+    <div class="filter-menu-item" data-val="Chafing & Warmers">Chafing & Warmers</div>
+    <div class="filter-menu-item" data-val="Storage & Tubs">Storage & Tubs</div>
+    <div class="filter-menu-item" data-val="Serving Utensils">Serving Utensils</div>
+    <div class="filter-menu-item" data-val="Cutlery & Crockery">Cutlery & Crockery</div>
+    <div class="filter-menu-item" data-val="Gas & Burners">Gas & Burners</div>
+  </div>
+
+  <!-- MODAL: ADD PAYMENT POPUP (Matches App UI with numeric input) -->
+  <div class="fullscreen-modal" id="addPaymentModal" style="z-index: 1000005; background: rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center;">
+    <div style="background:var(--surface); border:1px solid var(--line-strong); border-radius:8px; padding:22px; width:calc(100% - 36px); max-width:380px; box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:18px; font-weight:800; margin:0 0 2px; color:var(--text);">Record Payment</h3>
+          <p id="addPaymentSub" style="font-size:12px; color:var(--muted); margin:0;">Customer · Order #</p>
+        </div>
+        <button type="button" class="icon-btn" onclick="closeModal('addPaymentModal')" style="font-size:18px;">✕</button>
+      </div>
+      <div style="background:var(--surface2); padding:12px 14px; border-radius:8px; margin-bottom:14px; border:1px solid var(--line);">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted); font-weight:600;">
+          <span>Current Balance Due</span>
+          <strong id="addPaymentBalance" style="color:#ef4444; font-size:14px; font-weight:800;">₹0.00</strong>
+        </div>
+      </div>
+      <div class="form-field-group" style="margin-bottom:12px;">
+        <label class="form-label">ENTER AMOUNT (₹)</label>
+        <input type="number" inputmode="decimal" id="addPaymentAmountInput" class="form-input" placeholder="0.00" style="font-size:24px; font-weight:800; text-align:center; height:54px; border-radius:8px;">
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:18px;">
+        <button type="button" id="payPreset5k" style="flex:1; height:44px; border-radius:6px; background:var(--surface2); border:1px solid var(--line-strong); font-size:12px; font-weight:700; color:var(--text); text-align:center; white-space:nowrap; cursor:pointer;">+₹5,000</button>
+        <button type="button" id="payPreset10k" style="flex:1; height:44px; border-radius:6px; background:var(--surface2); border:1px solid var(--line-strong); font-size:12px; font-weight:700; color:var(--text); text-align:center; white-space:nowrap; cursor:pointer;">+₹10,000</button>
+        <button type="button" id="payPresetFull" style="flex:1.15; height:44px; border-radius:6px; background:var(--surface2); border:1px solid var(--line-strong); font-size:11.5px; font-weight:700; color:var(--text); text-align:center; white-space:nowrap; cursor:pointer;">Full Balance</button>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn-secondary" onclick="closeModal('addPaymentModal')" style="flex:1; height:46px; border-radius:8px; font-weight:700;">Cancel</button>
+        <button type="button" class="btn-primary" id="savePaymentBtn" style="flex:1; height:46px; border-radius:8px; font-weight:700;">Save Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM SHARE POPUP (Confirm / Cancel before generating & sharing PDF) -->
+  <div class="fullscreen-modal" id="shareConfirmModal" style="z-index: 1000005; background: rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center;">
+    <div style="background:var(--surface); border:1px solid var(--line-strong); border-radius:8px; padding:24px; width:calc(100% - 36px); max-width:380px; box-shadow:0 20px 50px rgba(0,0,0,0.35); text-align:center;">
+      <div style="width:52px; height:52px; border-radius:8px; background:rgba(16,185,129,0.12); color:#10b981; display:flex; align-items:center; justify-content:center; margin:0 auto 14px;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16l4-2 4 2 4-2 4 2V4a2 2 0 0 0-2-2z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+      </div>
+      <h3 id="shareConfirmTitle" style="font-size:18px; font-weight:800; margin:0 0 6px; color:var(--text);">Share Document</h3>
+      <p id="shareConfirmDesc" style="font-size:13px; color:var(--muted); margin:0 0 20px; line-height:1.45;">Generate PDF document and share with team or client?</p>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn-secondary" id="shareConfirmCancelBtn" style="flex:1; height:46px; border-radius:8px; font-weight:700;">Cancel</button>
+        <button type="button" class="btn-primary" id="shareConfirmOkBtn" style="flex:1; height:46px; border-radius:8px; font-weight:700;">Share</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       FININSIGHTS PRECISION MODALS (Edit Profile, PIN, Reminders, Backup & Restore)
+       ========================================================================= -->
+
+  <!-- 1. Edit Profile / Change Name Modal -->
+  <div class="dialog-modal" id="profileEditDialog" style="max-height:90vh; height:auto; width:min(440px, calc(100% - 28px)); padding:0 !important; overflow:hidden !important; display:none; z-index:45000;">
+    <div class="dialog-head" style="padding:16px 20px 12px; border-bottom:1px solid var(--line); background:var(--surface); flex-shrink:0; margin:0; display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <h2 style="font-size:18px; font-weight:800; margin:0;">Edit Profile</h2>
+        <p style="font-size:11px; color:var(--muted); margin:2px 0 0;">Update your display name</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('profileEditDialog')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <form action="javascript:void(0);" id="profileEditForm" style="display:flex; flex-direction:column; flex:1; overflow:hidden; margin:0;">
+      <div class="modal-form-scroll-body" style="overflow-y:auto; -webkit-overflow-scrolling:touch; padding:18px 20px; display:flex; flex-direction:column; gap:14px;">
+        <div class="inline-form-col">
+          <label style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Full Name / Display Name</label>
+          <input id="editNameInput" placeholder="e.g. Gladson Menezes" required type="text" style="width:100%; height:48px; border-radius:8px; border:1.5px solid var(--line-strong); background:var(--surface); color:var(--text); padding:0 14px; font-size:15px; font-weight:700; box-sizing:border-box; margin-top:6px;">
+        </div>
+      </div>
+      <div style="padding:12px 20px 16px; background:var(--surface); border-top:1px solid var(--line); flex-shrink:0; display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0;">
+        <button class="btn-secondary" onclick="closeModal('profileEditDialog')" type="button" style="padding:12px; border-radius:8px; font-weight:700;">Cancel</button>
+        <button class="btn-primary" type="submit" style="padding:12px; border-radius:8px; font-weight:800;">Save Name</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 2. Passcode Setup Dialog (Exact 4-digit numeric keypad from FinInsights) -->
+  <div class="dialog-modal" id="passcodeSetupDialog" style="max-height:90vh; height:auto; width:min(380px, calc(100% - 28px)); padding:0 !important; overflow:hidden !important; display:none; z-index:45000;">
+    <div class="dialog-head" style="padding:16px 20px 12px; border-bottom:1px solid var(--line); background:var(--surface); flex-shrink:0; margin:0; display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <h2 id="setupPinTitle" style="font-size:18px; font-weight:800; margin:0;">Setup App PIN</h2>
+        <p id="setupPinSubTitle" style="font-size:11px; color:var(--muted); margin:2px 0 0;">Enter 4-digit PIN for BRC Inventory</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closePasscodeSetupDialog()" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="lock-card" style="border:0; padding:16px 20px 22px; box-shadow:none; background:transparent; width:100%;">
+      <div class="pin-display-row" id="setupPinDisplayRow" style="margin:6px 0 18px">
+        <span class="setup-pin-dot pin-dot"></span>
+        <span class="setup-pin-dot pin-dot"></span>
+        <span class="setup-pin-dot pin-dot"></span>
+        <span class="setup-pin-dot pin-dot"></span>
+      </div>
+      <div class="pin-keypad-grid">
+        <button class="pin-key-btn" data-setup-pin="1" type="button">1</button>
+        <button class="pin-key-btn" data-setup-pin="2" type="button">2</button>
+        <button class="pin-key-btn" data-setup-pin="3" type="button">3</button>
+        <button class="pin-key-btn" data-setup-pin="4" type="button">4</button>
+        <button class="pin-key-btn" data-setup-pin="5" type="button">5</button>
+        <button class="pin-key-btn" data-setup-pin="6" type="button">6</button>
+        <button class="pin-key-btn" data-setup-pin="7" type="button">7</button>
+        <button class="pin-key-btn" data-setup-pin="8" type="button">8</button>
+        <button class="pin-key-btn" data-setup-pin="9" type="button">9</button>
+        <button class="pin-key-btn secondary" id="setupPinClearBtn" type="button">Clear</button>
+        <button class="pin-key-btn" data-setup-pin="0" type="button">0</button>
+        <button class="pin-key-btn secondary" id="setupPinDelBtn" type="button">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Notification Reminders Dialog (Exact FinInsights structure) -->
+  <div class="dialog-modal" id="notificationRemindersDialog" style="max-height:85vh; width:min(500px, calc(100% - 28px)); padding:0 !important; overflow:hidden !important; display:none; z-index:45000;">
+    <div class="dialog-head" style="padding:16px 20px 12px; border-bottom:1px solid var(--line); background:var(--surface); flex-shrink:0; margin:0; display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <h2 style="font-size:18px; font-weight:800; margin:0;">Reminders</h2>
+        <p style="font-size:11px; color:var(--muted); margin:2px 0 0;">Catering event alerts & inventory notifications</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('notificationRemindersDialog')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-form-scroll-body" style="overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px 20px 22px; flex:1;">
+      <div style="margin-top:4px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:12px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Active Reminders</span>
+        </div>
+
+        <div class="settings-card-group" style="margin-top:4px;">
+          <!-- 1. Order Reminders -->
+          <div class="settings-item" style="flex-direction:column; align-items:stretch; gap:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+              <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+                <span class="pref-icon peach" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+                  <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+                  </svg>
+                </span>
+                <div>
+                  <strong>Order Reminders</strong>
+                  <small>Notify before catering event date</small>
+                </div>
+              </div>
+              <div class="toggle-switch" style="flex-shrink:0; margin-left:auto">
+                <input id="remindOrderToggle" type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </div>
+            </div>
+            <!-- Order Schedule Row (Days & Time merged) -->
+            <div id="orderScheduleRow" style="display:flex; align-items:center; justify-content:space-between; padding-top:10px; border-top:1px dashed var(--line); cursor:pointer;">
+              <div style="display:flex; align-items:center; gap:6px; font-size:12px; flex-wrap:wrap;">
+                <span style="font-weight:400; color:var(--muted);">Reminder:</span>
+                <span id="orderTimingValBadge" style="font-weight:700; color:#10b981;">1 Day Before</span>
+                <span style="color:var(--muted); font-weight:300;">·</span>
+                <span id="orderTimeValBadge" style="font-weight:700; color:#10b981;">09:00 AM</span>
+              </div>
+              <span class="settings-link-val" style="font-size:14px; font-weight:700;">›</span>
+            </div>
+          </div>
+
+          <!-- 2. Stock Reminders -->
+          <div class="settings-item" style="flex-direction:column; align-items:stretch; gap:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+              <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+                <span class="pref-icon teal" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+                  <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path d="M3 9.5L12 4L21 9.5L12 15L3 9.5Z"/><path d="M3 9.5V14.5L12 20L21 14.5V9.5"/><path d="M12 15V20"/>
+                  </svg>
+                </span>
+                <div>
+                  <strong>Stock Reminders</strong>
+                  <small>Notify when inventory raw material is low</small>
+                </div>
+              </div>
+              <div class="toggle-switch" style="flex-shrink:0; margin-left:auto">
+                <input id="remindStockToggle" type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </div>
+            </div>
+            <!-- Stock Schedule Row -->
+            <div id="stockScheduleRow" style="display:flex; align-items:center; justify-content:space-between; padding-top:10px; border-top:1px dashed var(--line); cursor:pointer;">
+              <div style="display:flex; align-items:center; gap:6px; font-size:12px; flex-wrap:wrap;">
+                <span style="font-weight:400; color:var(--muted);">Reminder:</span>
+                <span id="stockTimingValBadge" style="font-weight:700; color:#10b981;">On Low Threshold</span>
+                <span style="color:var(--muted); font-weight:300;">·</span>
+                <span id="stockTimeValBadge" style="font-weight:700; color:#10b981;">10:00 AM</span>
+              </div>
+              <span class="settings-link-val" style="font-size:14px; font-weight:700;">›</span>
+            </div>
+          </div>
+
+          <!-- 3. Amount Overdue Reminder -->
+          <div class="settings-item" style="flex-direction:column; align-items:stretch; gap:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+              <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+                <span class="pref-icon red" style="width:36px; height:36px; border-radius:6px; flex-shrink:0">
+                  <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
+                  </svg>
+                </span>
+                <div>
+                  <strong>Amount Overdue Reminder</strong>
+                  <small>Notify before due date & when balance unpaid</small>
+                </div>
+              </div>
+              <div class="toggle-switch" style="flex-shrink:0; margin-left:auto">
+                <input id="remindOverdueToggle" type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </div>
+            </div>
+            <!-- Overdue Schedule Row -->
+            <div id="overdueScheduleRow" style="display:flex; align-items:center; justify-content:space-between; padding-top:10px; border-top:1px dashed var(--line); cursor:pointer;">
+              <div style="display:flex; align-items:center; gap:6px; font-size:12px; flex-wrap:wrap;">
+                <span style="font-weight:400; color:var(--muted);">Reminder:</span>
+                <span id="overdueTimingValBadge" style="font-weight:700; color:#10b981;">1 Day Before</span>
+                <span style="color:var(--muted); font-weight:300;">·</span>
+                <span id="overdueTimeValBadge" style="font-weight:700; color:#10b981;">09:00 AM</span>
+              </div>
+              <span class="settings-link-val" style="font-size:14px; font-weight:700;">›</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Reminder Schedule Choice Dialog (Days & Time tabs) -->
+  <div class="dialog-modal" id="reminderScheduleChoiceDialog" style="z-index:46000 !important; width:min(500px, calc(100% - 32px)) !important; max-width:500px !important; max-height:85vh; height:auto; padding:0 !important; overflow:hidden !important; display:none;">
+    <div class="dialog-head" style="padding:16px 20px 12px; border-bottom:1px solid var(--line); background:var(--surface); flex-shrink:0; margin:0; display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <h2 id="reminderScheduleModalTitle" style="font-size:16px; font-weight:800; margin:0">Select Reminder Schedule</h2>
+        <p id="reminderScheduleModalSub" style="font-size:11px; color:var(--muted); margin:2px 0 0">Choose days ahead and reminder time</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('reminderScheduleChoiceDialog')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+
+    <!-- Segmented Tabs (Days / Time) -->
+    <div class="schedule-segmented-tabs" id="reminderScheduleSegmentedTabs">
+      <div class="schedule-segmented-indicator" id="reminderScheduleSegmentedIndicator"></div>
+      <button type="button" class="schedule-segmented-tab active" id="reminderTabDaysBtn">
+        <svg class="solar-icon sm" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" style="width:16px;height:16px"><rect width="18" height="18" x="3" y="4" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Days</span>
+      </button>
+      <button type="button" class="schedule-segmented-tab" id="reminderTabTimeBtn">
+        <svg class="solar-icon sm" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Time</span>
+      </button>
+    </div>
+
+    <!-- Scrollable Body for Tabs -->
+    <div class="modal-form-scroll-body" style="overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 18px 16px; flex:1;">
+      <!-- Days Tab -->
+      <div id="reminderDaysTabContent" class="popup-options-grid">
+        <button class="popup-choice-btn active-choice" data-timing-val="0" type="button">
+          <span class="p-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" style="width:20px; height:20px;">
+              <rect width="18" height="18" x="3" y="4" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>
+            </svg>
+          </span>
+          <span class="p-text"><strong>On event day / due date</strong><small>Notify on the exact event or due date</small></span>
+          <span class="p-check">
+            <svg class="solar-icon" fill="none" stroke="#10b981" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" style="width:18px; height:18px;"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+        <button class="popup-choice-btn" data-timing-val="1" type="button">
+          <span class="p-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" style="width:20px; height:20px;">
+              <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
+            </svg>
+          </span>
+          <span class="p-text"><strong>1 Day Before</strong><small>Notify 1 day ahead of event/due date</small></span>
+          <span class="p-check">
+            <svg class="solar-icon" fill="none" stroke="#10b981" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" style="width:18px; height:18px;"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+        <button class="popup-choice-btn" data-timing-val="2" type="button">
+          <span class="p-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" style="width:20px; height:20px;">
+              <rect width="18" height="18" x="3" y="4" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>
+            </svg>
+          </span>
+          <span class="p-text"><strong>2 Days Before</strong><small>Notify 2 days ahead of event/due date</small></span>
+          <span class="p-check">
+            <svg class="solar-icon" fill="none" stroke="#10b981" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" style="width:18px; height:18px;"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+        <button class="popup-choice-btn" data-timing-val="3" type="button">
+          <span class="p-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" style="width:20px; height:20px;">
+              <rect width="18" height="18" x="3" y="4" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>
+            </svg>
+          </span>
+          <span class="p-text"><strong>3 Days Before</strong><small>Notify 3 days ahead of event/due date</small></span>
+          <span class="p-check">
+            <svg class="solar-icon" fill="none" stroke="#10b981" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" style="width:18px; height:18px;"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+        <button class="popup-choice-btn" data-timing-val="7" type="button">
+          <span class="p-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" style="width:20px; height:20px;">
+              <rect width="18" height="18" x="3" y="4" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>
+            </svg>
+          </span>
+          <span class="p-text"><strong>1 Week Before</strong><small>Notify 7 days ahead of event/due date</small></span>
+          <span class="p-check">
+            <svg class="solar-icon" fill="none" stroke="#10b981" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" style="width:18px; height:18px;"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <!-- Time Tab (Matching App UI with SVG Solar outline icons) -->
+      <div id="reminderTimeTabContent" class="popup-options-grid" style="display:none;">
+        <button class="popup-choice-btn" data-time-val="08:00 AM" type="button">
+          <span class="p-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" style="width:20px; height:20px;">
+              <path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/>
+            </svg>
+          </span>
+          <span class="p-text"><strong>08:00 AM</strong><small>Morning alert</small></span>
+          <span class="p-check"><svg class="solar-icon" fill="none" stroke="#10b981" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" style="width:18px; height:18px;"><polyline points="20 6 9 17 4 12"/></svg></span>
+        </button>
+        <button class="popup-choice-btn active-choice" data-time-val="09:00 AM" type="button">
+          <span class="p-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" style="width:20px; height:20px;">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+          </span>
+          <span class="p-text"><strong>09:00 AM</strong><small>Recommended standard time</small></span>
+          <span class="p-check"><svg class="solar-icon" fill="none" stroke="#10b981" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" style="width:18px; height:18px;"><polyline points="20 6 9 17 4 12"/></svg></span>
+        </button>
+        <button class="popup-choice-btn" data-time-val="10:00 AM" type="button">
+          <span class="p-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" style="width:20px; height:20px;">
+              <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+          </span>
+          <span class="p-text"><strong>10:00 AM</strong><small>Mid-morning alert</small></span>
+          <span class="p-check"><svg class="solar-icon" fill="none" stroke="#10b981" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" style="width:18px; height:18px;"><polyline points="20 6 9 17 4 12"/></svg></span>
+        </button>
+        <button class="popup-choice-btn" data-time-val="12:30 PM" type="button">
+          <span class="p-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" style="width:20px; height:20px;">
+              <path d="M18 2v20M18 2a3 3 0 0 0-3 3v5a3 3 0 0 0 3 3M6 2v6a3 3 0 0 0 3 3v11M6 2a3 3 0 0 1 3 3v3M3 2v6a3 3 0 0 0 3 3"/>
+            </svg>
+          </span>
+          <span class="p-text"><strong>12:30 PM</strong><small>Afternoon lunch hour</small></span>
+          <span class="p-check"><svg class="solar-icon" fill="none" stroke="#10b981" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" style="width:18px; height:18px;"><polyline points="20 6 9 17 4 12"/></svg></span>
+        </button>
+        <button class="popup-choice-btn" data-time-val="06:00 PM" type="button">
+          <span class="p-icon">
+            <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" style="width:20px; height:20px;">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </span>
+          <span class="p-text"><strong>06:00 PM</strong><small>Evening recap alert</small></span>
+          <span class="p-check"><svg class="solar-icon" fill="none" stroke="#10b981" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" style="width:18px; height:18px;"><polyline points="20 6 9 17 4 12"/></svg></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Backup & Restore Dialog (Exact FinInsights structure) -->
+  <div class="dialog-modal" id="backupRestoreDialog" style="max-height:85vh; width:min(500px, calc(100% - 28px)); padding:0 !important; overflow:hidden !important; display:none; z-index:45000;">
+    <div class="dialog-head" style="padding:16px 20px 12px; border-bottom:1px solid var(--line); background:var(--surface); flex-shrink:0; margin:0; display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <h2 style="font-size:18px; font-weight:800; margin:0;">Backup & Restore</h2>
+        <p style="font-size:11px; color:var(--muted); margin:2px 0 0;">Back up your catering ledger safely</p>
+      </div>
+      <button class="modal-circle-btn" onclick="closeModal('backupRestoreDialog')" type="button" title="Close" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-form-scroll-body" style="overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px 20px 24px; flex:1;">
+      <div class="settings-group-label" style="margin-top:4px">CLOUD PROVIDER</div>
+      <div class="settings-card-group">
+        <div class="settings-item" id="gdriveAccountBtn" style="cursor:pointer">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon mint" style="width:38px; height:38px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"/></svg>
+            </span>
+            <div>
+              <strong>Google Drive & Cloud</strong>
+              <small id="gdriveStatusText">Auto-sync Ready · Tap to connect</small>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px">
+            <span id="gdriveStatusBadge" style="width:26px; height:26px; border-radius:50%; background:rgba(16,185,129,0.14); color:#10b981; display:grid; place-items:center; font-size:12px; font-weight:800; flex-shrink:0">✓</span>
+            <span class="settings-link-val">›</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group-label">BACKUP & EXPORT</div>
+      <div class="settings-card-group">
+        <div class="settings-item" id="backupNowBtn" style="cursor:pointer">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon mint" style="width:38px; height:38px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 12v9m0-9l-3 3m3-3l3 3M18 10a8 8 0 10-15 4"/></svg>
+            </span>
+            <div>
+              <strong>Back Up Now</strong>
+              <small id="lastBackupTimeText">Last backup: Today</small>
+            </div>
+          </div>
+          <span class="settings-link-val">›</span>
+        </div>
+
+        <div class="settings-item" id="localExportBackupBtn" style="cursor:pointer">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon blue" style="width:38px; height:38px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            </span>
+            <div>
+              <strong>Export JSON Backup File</strong>
+              <small>Save full database file to phone</small>
+            </div>
+          </div>
+          <span class="settings-link-val">›</span>
+        </div>
+
+        <div class="settings-item" id="localImportBackupBtn" style="cursor:pointer">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon purple" style="width:38px; height:38px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9 9 0 00-9 9zm0 0v-4m0 4h4"/></svg>
+            </span>
+            <div>
+              <strong>Restore Latest Backup</strong>
+              <small>Directly restore records from the latest backup</small>
+            </div>
+          </div>
+          <span class="settings-link-val">›</span>
+        </div>
+
+        <div class="settings-item" id="localImportFileBtn" style="cursor:pointer">
+          <div class="pref-left" style="display:flex; align-items:center; gap:12px;">
+            <span class="pref-icon peach" style="width:38px; height:38px; border-radius:6px; flex-shrink:0">
+              <svg class="solar-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </span>
+            <div>
+              <strong>Import JSON Backup File</strong>
+              <small>Restore records from a .json file on your device</small>
+            </div>
+          </div>
+          <span class="settings-link-val">›</span>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display:none;">
+  </div>
+
+  <!-- Restore Confirmation Dialog -->
+  <div class="dialog-modal" id="restoreConfirmDialog" style="display:none; z-index:46000; width:min(440px, calc(100% - 32px)); padding:22px 20px; border-radius:8px; background:var(--surface); flex-direction:column; gap:16px; box-shadow:0 24px 60px rgba(0,0,0,0.4);">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div style="width:44px; height:44px; border-radius:6px; background:rgba(16,185,129,0.12); color:#10b981; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 109-9 9 9 0 00-9 9zm0 0v-4m0 4h4"/>
+        </svg>
+      </div>
+      <div>
+        <h3 style="margin:0; font-size:17px; font-weight:800; color:var(--text);">Restore Latest Backup?</h3>
+        <p style="margin:2px 0 0; font-size:12px; color:var(--muted);">Current records will be replaced</p>
+      </div>
+    </div>
+    <div style="background:var(--surface2); border:1px solid var(--line); border-radius:8px; padding:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase;">Latest Backup</span>
+        <span id="restoreBackupSizeLabel" style="font-size:11px; color:#10b981; font-weight:700;">--</span>
+      </div>
+      <div id="restoreBackupDateLabel" style="font-size:14px; font-weight:700; color:var(--text);">--</div>
+      <div style="font-size:11px; color:var(--muted); margin-top:4px;">Restores all catering orders, raw materials, clients &amp; settings.</div>
+    </div>
+    <div style="display:flex; gap:10px; margin-top:4px;">
+      <button type="button" onclick="closeModal('restoreConfirmDialog')" style="flex:1; background:var(--surface2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:13px; font-size:14px; font-weight:600; cursor:pointer;">
+        Cancel
+      </button>
+      <button type="button" id="restoreLatestBackupConfirmBtn" style="flex:1.2; background:#10b981; color:#ffffff; border:none; border-radius:8px; padding:13px; font-size:14px; font-weight:700; cursor:pointer;">
+        Restore Backup
+      </button>
+    </div>
+  </div>
+
+  <!-- Google Choose Account Modal (FinInsights style) -->
+  <!-- Google Choose Account Modal (Exact Google Sign-In Sheet from Screenshot) -->
+  <div class="dialog-modal" id="googleChooseAccountModal" style="display:none; z-index:46000;">
+    <!-- Centered App Icon Badge in White Circle -->
+    <div class="google-sheet-logo-badge">
+      <img src="brc_logo.svg" alt="App Logo" style="width:28px; height:28px; object-fit:contain; display:block;">
+    </div>
+
+    <!-- Header Titles -->
+    <div class="google-sheet-title">Choose an account</div>
+    <div class="google-sheet-subtitle">to continue to BRC Inventory</div>
+
+    <!-- Account List (Populated dynamically) -->
+    <div id="googleAccountsContainer" style="display:flex; flex-direction:column; gap:2px; width:100%;">
+      <!-- User 1 from screenshot -->
+      <button class="google-account-item" type="button" data-email="gladson.menezes@gmail.com" data-name="gladson menezes">
+        <div class="ga-avatar" style="background:#202124; border:1px solid rgba(255,255,255,0.15);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8eaed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        <div class="ga-info">
+          <strong>gladson menezes</strong>
+          <small>gladson.menezes@gmail.com</small>
+        </div>
+      </button>
+
+      <!-- User 2 from screenshot -->
+      <button class="google-account-item" type="button" data-email="vipin.menz@gmail.com" data-name="Vipin Menezes">
+        <div class="ga-avatar" style="background:#202124; border:1px solid rgba(255,255,255,0.15);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8eaed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        <div class="ga-info">
+          <strong>Vipin Menezes</strong>
+          <small>vipin.menz@gmail.com</small>
+        </div>
+      </button>
+    </div>
+
+    <!-- Divider -->
+    <div class="google-sheet-divider"></div>
+
+    <!-- Add another account row -->
+    <button class="google-add-account-row" type="button" id="googleAddAccountBtn">
+      <div style="width:38px; height:38px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="8.5" cy="7" r="4"/>
+          <line x1="20" y1="8" x2="20" y2="14"/>
+          <line x1="23" y1="11" x2="17" y2="11"/>
+        </svg>
+      </div>
+      <span>Add another account</span>
+    </button>
+
+    <!-- Divider -->
+    <div class="google-sheet-divider"></div>
+
+    <!-- Bottom Disclaimer text -->
+    <div class="google-sheet-disclaimer">
+      To continue, Google will share your name, email address and profile picture with BRC Inventory. Before using this app, review its <a href="#" onclick="event.preventDefault(); showNativeToast('Privacy Policy');">privacy policy</a> and <a href="#" onclick="event.preventDefault(); showNativeToast('Terms of Service');">terms of service</a>.
+    </div>
+
+    <div id="googleDisconnectWrap" style="display:none; margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.12); text-align:center;">
+      <button type="button" id="googleDisconnectBtn" style="background:transparent; border:none; font-size:13px; font-weight:600; color:#ef4444; cursor:pointer; padding:8px 12px;">
+        Disconnect Google Drive
+      </button>
+    </div>
+  </div>
+
+  <!-- 6. Theme-Adaptive Loading Animation Modal for Backup & Restore -->
+  <div class="dialog-modal" id="backupProgressModal" style="background:var(--surface); color:var(--text); border-radius:8px; padding:28px 24px; max-width:320px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,0.35); z-index:46000 !important; display:none;">
+    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;">
+      <div style="width:52px; height:52px; border-radius:50%; border:4px solid var(--line); border-top-color:#10b981; animation:spin 0.9s cubic-bezier(0.4, 0.1, 0.2, 1) infinite; box-sizing:border-box;"></div>
+      <div>
+        <h3 id="backupProgressTitle" style="font-size:17px; font-weight:800; margin:0 0 6px; color:var(--text)">Backing up Data...</h3>
+        <p id="backupProgressSub" style="font-size:12px; color:var(--muted); margin:0; line-height:1.4">Safely encrypting and saving your inventory records.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Success Dialog (Exact animated green checkmark from FinInsights) -->
+  <div class="dialog-modal success-toast-dialog" id="successDialog" style="display:none;">
+    <div class="success-card">
+      <div class="success-icon-wrap">
+        <svg class="checkmark-svg" viewBox="0 0 52 52">
+          <circle class="checkmark-circle" cx="26" cy="26" fill="none" r="23"/>
+          <path class="checkmark-check" d="M14.1 27.2l7.1 7.2 16.7-16.8" fill="none"/>
+        </svg>
+      </div>
+      <strong id="successTitle" style="font-size:17px; font-weight:800; color:var(--text); display:block;">Action Saved!</strong>
+      <p id="successSub" style="font-size:12px; color:var(--muted); margin:6px 0 0;">Your changes have been updated successfully.</p>
+    </div>
+  </div>
+
+  <button class="global-scroll-hint" id="globalScrollHint" type="button" aria-label="Scroll up for more details">
+    <span>Scroll up for more details</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v14"/>
+      <path d="m19 12-7 7-7-7"/>
+    </svg>
+  </button>
+
+  <script src="web-bridge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
